@@ -336,7 +336,11 @@ th.r,td.r{text-align:right}
   font-weight: 700;
   transition: all 0.2s ease;
 }
-
+.pager button.active {
+  background: #2563eb;
+  color: white;
+  border-color: #2563eb;
+}
 .pager button:hover:not(:disabled) {
   background: #eaf2ff;
   border-color: #93c5fd;
@@ -719,6 +723,7 @@ function showToast(message) {
 // LOAD TRANSACTIONS FROM GOOGLE SHEET
 // ------------------------------------------
 
+
 function loadTransactions(verifyData = null) {
 
   const callbackName =
@@ -727,27 +732,27 @@ function loadTransactions(verifyData = null) {
 
   const script = document.createElement("script");
 
+  // JSONP Response
   window[callbackName] = function (response) {
 
     delete window[callbackName];
     script.remove();
 
-    // API response array या {data: []} दोनों स्वीकार करें
     const transactions = Array.isArray(response)
       ? response
       : (response && Array.isArray(response.data)
           ? response.data
           : []);
 
-    // All Entries table update
+    // Update All Entries
     renderTransactions(transactions);
 
-    // Monthly summary update
+    // Update Monthly Summary
     if (typeof updateMonthlySummary === "function") {
       updateMonthlySummary(transactions);
     }
 
-    // Save के बाद transaction verify करें
+    // Verify saved transaction
     if (verifyData) {
 
       const saved = transactions.some(item => {
@@ -775,92 +780,351 @@ function loadTransactions(verifyData = null) {
       });
 
       if (saved) {
-        showToast(verifyData.type + " saved successfully!");
 
-        // Form reset
+        // Success Popup
+        if (verifyData.type === "Expense") {
+          alert("एक्सपेंस का डेटा सेव हो गया है।");
+        }
+        else if (verifyData.type === "Income") {
+          alert("इनकम का डेटा सेव हो गया है।");
+        }
+
+        // Reset Form
         const form = document.getElementById(
           verifyData.type === "Expense" ? "fExp" : "fInc"
         );
 
-        if (form) form.reset();
+        if (form) {
+          form.reset();
+        }
 
       } else {
+
         showToast(
-          "Save verify nahi hua. Google Sheet check karein."
+          "डेटा सेव verify नहीं हुआ। Google Sheet चेक करें।"
         );
+
       }
     }
-  };
+  }; // JSONP callback ends here
 
+  // JSONP Error
   script.onerror = function () {
+
     delete window[callbackName];
     script.remove();
+
     showToast("Google Sheet se data load nahi ho raha!");
+
   };
 
+  // Load API
   script.src =
     API_URL +
     "?action=list&callback=" +
     encodeURIComponent(callbackName);
 
   document.body.appendChild(script);
+
 }
+
 
 
 // ------------------------------------------
 // RENDER ALL ENTRIES TABLE
 // ------------------------------------------
 
-function renderTransactions(data) {
 
-  const tbody = document.getElementById("tb");
-  const count = document.getElementById("cnt");
+// ========================================
+// ADVANCED TABLE - PAISATRACK
+// ========================================
 
-  if (!tbody) return;
+let allTransactions = [];
+let filteredTransactions = [];
+let currentPage = 1;
 
-  tbody.innerHTML = "";
+const entriesPerPage = 10;
 
-  // Latest transaction first
-  const entries = data.slice().reverse();
+// Store all transactions received from Google Sheet
+function renderTransactions(transactions) {
 
-  entries.forEach(item => {
+  allTransactions = Array.isArray(transactions)
+    ? transactions
+    : [];
 
-    const tr = document.createElement("tr");
+  applyTableFilters();
+}
 
-    const values = [
+
+// ========================================
+// FILTER: MONTH + SEARCH + TYPE
+// ========================================
+
+function applyTableFilters() {
+
+  const monthValue = document.getElementById("month").value;
+  const searchValue = document.getElementById("q").value
+    .trim()
+    .toLowerCase();
+
+  const selectedType = document.querySelector("#seg button.on")
+    ?.dataset.t || "all";
+
+  filteredTransactions = allTransactions.filter(item => {
+
+    // Month filter
+    let itemDate = String(item.date || "").substring(0, 10);
+
+    // Handle dates such as DD-MMM-YYYY if present
+    if (/^\d{2}-[A-Za-z]{3}-\d{4}$/.test(itemDate)) {
+      const parsed = new Date(itemDate);
+      if (!isNaN(parsed)) {
+        itemDate =
+          parsed.getFullYear() + "-" +
+          String(parsed.getMonth() + 1).padStart(2, "0") + "-" +
+          String(parsed.getDate()).padStart(2, "0");
+      }
+    }
+
+    if (monthValue && !itemDate.startsWith(monthValue)) {
+      return false;
+    }
+
+    // Income / Expense filter
+    const type = String(item.type || "").toLowerCase();
+
+    if (selectedType !== "all" && type !== selectedType) {
+      return false;
+    }
+
+    // Search filter
+    const searchableText = [
       item.id,
       item.date,
       item.type,
       item.category,
       item.amount,
-      item.remark || "-",
-      item.paymentMode || "-"
-    ];
+      item.remark,
+      item.paymentMode
+    ].join(" ").toLowerCase();
 
-    values.forEach((value, index) => {
+    if (searchValue && !searchableText.includes(searchValue)) {
+      return false;
+    }
 
-      const td = document.createElement("td");
-
-      if (index === 4) {
-        td.textContent = "₹" + Number(value).toLocaleString("en-IN");
-        td.className =
-          item.type === "Income"
-            ? "amount-income"
-            : "amount-expense";
-      } else {
-        td.textContent = value ?? "-";
-      }
-
-      tr.appendChild(td);
-    });
-
-    tbody.appendChild(tr);
+    return true;
   });
 
-  if (count) {
-    count.textContent = data.length;
+  currentPage = 1;
+  displayTable();
+}
+
+
+// ========================================
+// DISPLAY TABLE
+// ========================================
+
+function displayTable() {
+
+  const tbody = document.getElementById("tb");
+  const count = document.getElementById("cnt");
+  const pager = document.getElementById("pager");
+  const pinfo = document.getElementById("pinfo");
+
+  const totalRecords = filteredTransactions.length;
+  const totalPages = Math.ceil(totalRecords / entriesPerPage);
+
+  if (currentPage > totalPages && totalPages > 0) {
+    currentPage = totalPages;
+  }
+
+  const startIndex = (currentPage - 1) * entriesPerPage;
+  const pageData = filteredTransactions.slice(
+    startIndex,
+    startIndex + entriesPerPage
+  );
+
+  // Total count
+  count.textContent = "(" + totalRecords + " Entries)";
+
+  // Empty table
+  if (totalRecords === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7" style="text-align:center;padding:25px;">
+          No records found
+        </td>
+      </tr>
+    `;
+  } else {
+
+    tbody.innerHTML = pageData.map(item => {
+
+      const type = String(item.type || "").toLowerCase();
+      const typeClass = type === "income" ? "inc" : "exp";
+
+      const amountClass = type === "income"
+        ? "amount-income"
+        : "amount-expense";
+
+      const amount = Number(item.amount || 0);
+
+      return `
+        <tr>
+          <td>${escapeTableText(item.id)}</td>
+          <td>${escapeTableText(formatTableDate(item.date))}</td>
+          <td>
+            <span class="${typeClass}">
+              ${escapeTableText(item.type)}
+            </span>
+          </td>
+          <td>${escapeTableText(item.category)}</td>
+          <td class="r ${amountClass}">
+            ₹${amount.toLocaleString("en-IN", {
+              maximumFractionDigits: 2
+            })}
+          </td>
+          <td class="r">${escapeTableText(item.remark || "-")}</td>
+          <td>${escapeTableText(item.paymentMode || "-")}</td>
+        </tr>
+      `;
+
+    }).join("");
+  }
+
+  // Page information
+  if (totalRecords > 0) {
+    pinfo.textContent =
+      `Showing ${startIndex + 1} to ${Math.min(
+        startIndex + entriesPerPage,
+        totalRecords
+      )} of ${totalRecords} entries`;
+  } else {
+    pinfo.textContent = "Showing 0 entries";
+  }
+
+  // Pagination buttons
+  pager.innerHTML = "";
+
+  if (totalPages > 1) {
+
+    pager.innerHTML += `
+      <button type="button"
+        ${currentPage === 1 ? "disabled" : ""}
+        onclick="changePage(${currentPage - 1})">
+        ‹ Previous
+      </button>
+    `;
+
+    for (let i = 1; i <= totalPages; i++) {
+
+      pager.innerHTML += `
+        <button type="button"
+          class="${currentPage === i ? "active" : ""}"
+          onclick="changePage(${i})">
+          ${i}
+        </button>
+      `;
+    }
+
+    pager.innerHTML += `
+      <button type="button"
+        ${currentPage === totalPages ? "disabled" : ""}
+        onclick="changePage(${currentPage + 1})">
+        Next ›
+      </button>
+    `;
   }
 }
+
+
+// ========================================
+// CHANGE PAGE
+// ========================================
+
+function changePage(page) {
+
+  const totalPages = Math.ceil(
+    filteredTransactions.length / entriesPerPage
+  );
+
+  if (page < 1 || page > totalPages) return;
+
+  currentPage = page;
+  displayTable();
+
+  document.querySelector(".tw").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+
+// ========================================
+// DATE FORMAT
+// ========================================
+
+function formatTableDate(dateValue) {
+
+  if (!dateValue) return "-";
+
+  const date = new Date(dateValue);
+
+  if (isNaN(date.getTime())) return dateValue;
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  });
+}
+
+
+// ========================================
+// SAFE TEXT
+// ========================================
+
+function escapeTableText(value) {
+
+  return String(value ?? "-").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+
+// ========================================
+// EVENT LISTENERS
+// ========================================
+
+document.getElementById("month").addEventListener(
+  "change",
+  applyTableFilters
+);
+
+document.getElementById("q").addEventListener(
+  "input",
+  applyTableFilters
+);
+
+document.querySelectorAll("#seg button").forEach(button => {
+
+  button.addEventListener("click", function () {
+
+    document.querySelectorAll("#seg button").forEach(btn => {
+      btn.classList.remove("on");
+    });
+
+    this.classList.add("on");
+
+    applyTableFilters();
+  });
+
+});
+
 
 
 // ------------------------------------------
@@ -1070,8 +1334,6 @@ if (incomeForm) {
   });
 }
 
-
-
 // ------------------------------------------
 // LOAD DATA WHEN DASHBOARD OPENS
 // ------------------------------------------
@@ -1082,6 +1344,147 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 
+// ========================================
+// CURRENT & LAST MONTH SUMMARY
+// ========================================
+
+function updateMonthlySummary(allEntries) {
+
+  const now = new Date();
+
+  // Current Month
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth();
+
+  // Last Month
+  const lastMonthDate = new Date(
+    currentYear,
+    currentMonth - 1,
+    1
+  );
+
+  const lastYear = lastMonthDate.getFullYear();
+  const lastMonth = lastMonthDate.getMonth();
+
+  let currentIncome = 0;
+  let currentExpense = 0;
+
+  let lastIncome = 0;
+  let lastExpense = 0;
+
+  allEntries.forEach(item => {
+
+    const amount = Number(item.amount) || 0;
+    const type = String(item.type || "").toLowerCase();
+
+    // Read transaction date
+    const dateText = String(item.date || "").substring(0, 10);
+
+    let transactionDate;
+
+    // YYYY-MM-DD format
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateText)) {
+      const [year, month, day] = dateText.split("-").map(Number);
+      transactionDate = new Date(year, month - 1, day);
+    }
+
+    // DD-MMM-YYYY format
+    else if (/^\d{2}-[A-Za-z]{3}-\d{4}$/.test(dateText)) {
+      const [day, monthName, year] = dateText.split("-");
+      const monthIndex = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+      ].indexOf(monthName);
+
+      if (monthIndex !== -1) {
+        transactionDate = new Date(
+          Number(year),
+          monthIndex,
+          Number(day)
+        );
+      }
+    }
+
+    // Other valid date formats
+    else {
+      const parsedDate = new Date(dateText);
+      if (!isNaN(parsedDate.getTime())) {
+        transactionDate = parsedDate;
+      }
+    }
+
+    if (!transactionDate || isNaN(transactionDate.getTime())) {
+      return;
+    }
+
+    const entryYear = transactionDate.getFullYear();
+    const entryMonth = transactionDate.getMonth();
+
+    // Current Month Calculation
+    if (
+      entryYear === currentYear &&
+      entryMonth === currentMonth
+    ) {
+
+      if (type === "income") {
+        currentIncome += amount;
+      }
+
+      if (type === "expense") {
+        currentExpense += amount;
+      }
+    }
+
+    // Last Month Calculation
+    if (
+      entryYear === lastYear &&
+      entryMonth === lastMonth
+    ) {
+
+      if (type === "income") {
+        lastIncome += amount;
+      }
+
+      if (type === "expense") {
+        lastExpense += amount;
+      }
+    }
+
+  });
+
+  // Format Indian Currency
+  function formatRupees(amount) {
+    return "₹" + amount.toLocaleString("en-IN", {
+      maximumFractionDigits: 2
+    });
+  }
+
+  // Update Dashboard
+  document.getElementById("currentIncome").textContent =
+    formatRupees(currentIncome);
+
+  document.getElementById("currentExpense").textContent =
+    formatRupees(currentExpense);
+
+  document.getElementById("lastIncome").textContent =
+    formatRupees(lastIncome);
+
+  document.getElementById("lastExpense").textContent =
+    formatRupees(lastExpense);
+
+  // Month Labels
+  document.getElementById("tmLbl").textContent =
+    now.toLocaleDateString("en-IN", {
+      month: "long",
+      year: "numeric"
+    });
+
+  document.getElementById("lmLbl").textContent =
+    lastMonthDate.toLocaleDateString("en-IN", {
+      month: "long",
+      year: "numeric"
+    });
+}
 
 
 </script>
