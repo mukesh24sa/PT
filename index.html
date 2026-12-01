@@ -478,22 +478,64 @@ th.r,td.r{text-align:right}
         <label for="tabInc" class="lbInc">Income</label>
       </div>
 
-      <!-- EXPENSE FORM -->
-      <form class="pn" id="fExp" action="#" method="get">
-        <div class="fg">
-          <div><label for="e_amt">Amount (₹)</label><input class="amtin" id="e_amt" name="amount" type="number" inputmode="decimal" min="0" placeholder="0" required></div>
-          <div><label for="e_cat">Category</label>
-            <select id="e_cat" name="category" required>
-              <option value="" disabled selected>Select</option>
-              <option>Sabji</option><option>Petrol</option><option>Shopping</option><option>Light_Bill</option><option>SIP</option><option>Stock</option><option>PPF</option><option>Other</option>
-            </select></div>
-          <div><label for="e_date">Date</label><input id="e_date" name="date" type="date" required></div>
-          <div><label for="e_mode">Payment mode</label>
-            <select id="e_mode" name="mode"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank</option></select></div>
-          <div class="full"><label for="e_note">Remark</label><input id="e_note" name="note" type="text" maxlength="80" placeholder="Kis liye? "></div>
-        </div>
-        <div class="btns"><button class="sv exp" type="submit">Save Expense</button></div>
-      </form>
+      
+<!-- EXPENSE FORM -->
+<form class="pn" id="fExp" action="#" method="post">
+
+  <div class="fg">
+
+    <div>
+      <label for="e_amt">Amount (₹)</label>
+      <input class="amtin" id="e_amt" name="amount"
+        type="number" inputmode="decimal" min="0.01"
+        step="0.01" placeholder="0" required>
+    </div>
+
+    <div>
+      <label for="e_cat">Category</label>
+      <select id="e_cat" name="category" required>
+        <option value="" disabled selected>Select</option>
+        <option>Sabji</option>
+        <option>Petrol</option>
+        <option>Shopping</option>
+        <option>Light_Bill</option>
+        <option>SIP</option>
+        <option>Stock</option>
+        <option>PPF</option>
+        <option>Other</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="e_date">Date</label>
+      <input id="e_date" name="date" type="date" required>
+    </div>
+
+    <div>
+      <label for="e_mode">Payment mode</label>
+      <select id="e_mode" name="mode" required>
+        <option>Cash</option>
+        <option>UPI</option>
+        <option>Card</option>
+        <option>Bank</option>
+      </select>
+    </div>
+
+    <div class="full">
+      <label for="e_note">Remark</label>
+      <input id="e_note" name="note" type="text"
+        maxlength="80" placeholder="Kis liye?">
+    </div>
+
+  </div>
+
+  <div class="btns">
+    <button class="sv exp" id="saveExpenseBtn" type="submit">
+      Save Expense
+    </button>
+  </div>
+
+</form>
 
       <!-- INCOME FORM -->
       <form class="pn" id="fInc" action="#" method="get">
@@ -644,6 +686,403 @@ themeBtn.addEventListener("click", function() {
     }
 
 });
+
+
+// ==========================================
+// PAISATRACK - GOOGLE APPS SCRIPT CONNECTION
+// ==========================================
+
+const API_URL = "https://script.google.com/macros/s/AKfycbykF8hJ4FHUI7Vhv_18vFoPDpnm2UC7GWuJ9LWmQHvGdPjuD0OD-bllj2eplIomqvSA/exec";
+
+
+// ------------------------------------------
+// TOAST MESSAGE
+// ------------------------------------------
+
+function showToast(message) {
+  const toast = document.getElementById("toast");
+
+  if (toast) {
+    toast.textContent = message;
+    toast.classList.add("show");
+
+    setTimeout(() => {
+      toast.classList.remove("show");
+    }, 3000);
+  } else {
+    console.log(message);
+  }
+}
+
+
+// ------------------------------------------
+// LOAD TRANSACTIONS FROM GOOGLE SHEET
+// ------------------------------------------
+
+function loadTransactions(verifyData = null) {
+
+  const callbackName =
+    "paisaCallback_" + Date.now() + "_" +
+    Math.floor(Math.random() * 10000);
+
+  const script = document.createElement("script");
+
+  window[callbackName] = function (response) {
+
+    delete window[callbackName];
+    script.remove();
+
+    // API response array या {data: []} दोनों स्वीकार करें
+    const transactions = Array.isArray(response)
+      ? response
+      : (response && Array.isArray(response.data)
+          ? response.data
+          : []);
+
+    // All Entries table update
+    renderTransactions(transactions);
+
+    // Monthly summary update
+    if (typeof updateMonthlySummary === "function") {
+      updateMonthlySummary(transactions);
+    }
+
+    // Save के बाद transaction verify करें
+    if (verifyData) {
+
+      const saved = transactions.some(item => {
+
+        const itemDate = String(item.date || "").substring(0, 10);
+
+        return (
+          String(item.type).toLowerCase() ===
+            String(verifyData.type).toLowerCase() &&
+
+          String(item.category) ===
+            String(verifyData.category) &&
+
+          Number(item.amount) ===
+            Number(verifyData.amount) &&
+
+          itemDate === verifyData.date &&
+
+          String(item.remark || "") ===
+            String(verifyData.remark || "") &&
+
+          String(item.paymentMode || "") ===
+            String(verifyData.paymentMode || "")
+        );
+      });
+
+      if (saved) {
+        showToast(verifyData.type + " saved successfully!");
+
+        // Form reset
+        const form = document.getElementById(
+          verifyData.type === "Expense" ? "fExp" : "fInc"
+        );
+
+        if (form) form.reset();
+
+      } else {
+        showToast(
+          "Save verify nahi hua. Google Sheet check karein."
+        );
+      }
+    }
+  };
+
+  script.onerror = function () {
+    delete window[callbackName];
+    script.remove();
+    showToast("Google Sheet se data load nahi ho raha!");
+  };
+
+  script.src =
+    API_URL +
+    "?action=list&callback=" +
+    encodeURIComponent(callbackName);
+
+  document.body.appendChild(script);
+}
+
+
+// ------------------------------------------
+// RENDER ALL ENTRIES TABLE
+// ------------------------------------------
+
+function renderTransactions(data) {
+
+  const tbody = document.getElementById("tb");
+  const count = document.getElementById("cnt");
+
+  if (!tbody) return;
+
+  tbody.innerHTML = "";
+
+  // Latest transaction first
+  const entries = data.slice().reverse();
+
+  entries.forEach(item => {
+
+    const tr = document.createElement("tr");
+
+    const values = [
+      item.id,
+      item.date,
+      item.type,
+      item.category,
+      item.amount,
+      item.remark || "-",
+      item.paymentMode || "-"
+    ];
+
+    values.forEach((value, index) => {
+
+      const td = document.createElement("td");
+
+      if (index === 4) {
+        td.textContent = "₹" + Number(value).toLocaleString("en-IN");
+        td.className =
+          item.type === "Income"
+            ? "amount-income"
+            : "amount-expense";
+      } else {
+        td.textContent = value ?? "-";
+      }
+
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  });
+
+  if (count) {
+    count.textContent = data.length;
+  }
+}
+
+
+// ------------------------------------------
+// SEND DATA TO GOOGLE APPS SCRIPT
+// Hidden iframe POST - CORS safe approach
+// ------------------------------------------
+
+function submitToAppsScript(transactionData) {
+
+  const iframeName =
+    "paisaFrame_" + Date.now() + "_" +
+    Math.floor(Math.random() * 10000);
+
+  const iframe = document.createElement("iframe");
+
+  iframe.name = iframeName;
+  iframe.style.display = "none";
+
+  document.body.appendChild(iframe);
+
+  const form = document.createElement("form");
+
+  form.method = "POST";
+  form.action = API_URL;
+  form.target = iframeName;
+  form.style.display = "none";
+
+  const input = document.createElement("input");
+
+  input.type = "hidden";
+  input.name = "data";
+  input.value = JSON.stringify(transactionData);
+
+  form.appendChild(input);
+  document.body.appendChild(form);
+
+  let submitted = false;
+  let finished = false;
+
+  // iframe का पहला blank load पूरा होने के बाद POST करें
+  iframe.onload = function () {
+
+    if (!submitted) {
+      submitted = true;
+      form.submit();
+      return;
+    }
+
+    if (finished) return;
+    finished = true;
+
+    // Apps Script response के बाद Sheet से दोबारा data लें
+    setTimeout(() => {
+      loadTransactions(transactionData);
+
+      setTimeout(() => {
+        form.remove();
+        iframe.remove();
+      }, 5000);
+
+    }, 1000);
+  };
+
+  // Fallback: यदि iframe load event न मिले
+  setTimeout(() => {
+    if (!submitted) {
+      submitted = true;
+      form.submit();
+    }
+  }, 1500);
+
+  // Timeout cleanup
+  setTimeout(() => {
+    if (!finished) {
+      form.remove();
+      iframe.remove();
+      showToast(
+        "Response nahi mila. Google Sheet check karein."
+      );
+    }
+  }, 20000);
+}
+
+
+// ------------------------------------------
+// EXPENSE FORM SUBMIT
+// ------------------------------------------
+
+const expenseForm = document.getElementById("fExp");
+
+if (expenseForm) {
+
+  expenseForm.addEventListener("submit", function (e) {
+
+    e.preventDefault();
+
+    if (!expenseForm.reportValidity()) return;
+
+    const transactionData = {
+
+      type: "Expense",
+
+      date: document.getElementById("e_date").value,
+
+      category: document.getElementById("e_cat").value,
+
+      amount: document.getElementById("e_amt").value,
+
+      remark:
+        document.getElementById("e_note")?.value.trim() || "",
+
+      paymentMode:
+        document.getElementById("e_mode").value
+
+    };
+
+    if (
+      !transactionData.date ||
+      !transactionData.category ||
+      !transactionData.paymentMode ||
+      Number(transactionData.amount) <= 0
+    ) {
+      showToast("Please fill all required Expense fields!");
+      return;
+    }
+
+    const saveButton =
+      expenseForm.querySelector('button[type="submit"]');
+
+    if (saveButton) {
+      saveButton.disabled = true;
+      saveButton.textContent = "Saving...";
+    }
+
+    submitToAppsScript(transactionData);
+
+    // Button को कुछ समय बाद फिर enable करें
+    setTimeout(() => {
+      if (saveButton) {
+        saveButton.disabled = false;
+        saveButton.textContent = "Save Expense";
+      }
+    }, 5000);
+
+  });
+}
+
+
+// ------------------------------------------
+// INCOME FORM SUBMIT
+// ------------------------------------------
+
+const incomeForm = document.getElementById("fInc");
+
+if (incomeForm) {
+
+  incomeForm.addEventListener("submit", function (e) {
+
+    e.preventDefault();
+
+    if (!incomeForm.reportValidity()) return;
+
+    const transactionData = {
+
+      type: "Income",
+
+      date: document.getElementById("i_date").value,
+
+      category: document.getElementById("i_cat").value,
+
+      amount: document.getElementById("i_amt").value,
+
+      remark:
+        document.getElementById("i_note")?.value.trim() || "",
+
+      // Income के लिए Payment Mode हमेशा -
+      paymentMode: "-"
+
+    };
+
+    if (
+      !transactionData.date ||
+      !transactionData.category ||
+      Number(transactionData.amount) <= 0
+    ) {
+      showToast("Please fill all required Income fields!");
+      return;
+    }
+
+    const saveButton =
+      incomeForm.querySelector('button[type="submit"]');
+
+    if (saveButton) {
+      saveButton.disabled = true;
+      saveButton.textContent = "Saving...";
+    }
+
+    submitToAppsScript(transactionData);
+
+    setTimeout(() => {
+      if (saveButton) {
+        saveButton.disabled = false;
+        saveButton.textContent = "Save Income";
+      }
+    }, 5000);
+
+  });
+}
+
+
+
+// ------------------------------------------
+// LOAD DATA WHEN DASHBOARD OPENS
+// ------------------------------------------
+
+document.addEventListener("DOMContentLoaded", function () {
+
+  loadTransactions();
+
+});
+
+
 
 </script>
 </body>
