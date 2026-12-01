@@ -424,52 +424,23 @@ th.r,td.r{text-align:right}
     <h1>Paisa<span>Tracker</span></h1>
 
     <!-- NAVIGATION: buttons (no href). Report = parent, Summary + Investment = child -->
-    <nav id="navForm" class="mn" role="navigation" aria-label="Main menu">
+    <form id="navForm" class="mn" method="get" role="navigation" aria-label="Main menu">
 
-  <button type="button" class="nb"
-    onclick="openPage('index')">
-    <b>🏠</b><span>Dashboard</span>
-  </button>
+      <button type="submit" formaction="index.html" class="nb"><b>🏠</b><span>Dashboard</span></button>
 
-  <details class="nd" >
-    <summary class="nb on" aria-current="page">
-      <b>📊</b><span>Report</span><i class="car"></i>
-    </summary>
+      <details class="nd">
+        <summary class="nb on" aria-current="page"><b>📊</b><span>Report</span><i class="car"></i></summary>
+        <div class="sub">
+          <button type="submit" formaction="monthlysummary.html" class="si"><b>🧾</b><span>Monthly Summary</span></button>
+          <button type="submit" formaction="customsummary.html" class="si"><b>🗓️</b><span>Custom Summary</span></button>
+          <button type="submit" formaction="investment.html" class="si on" aria-current="page"><b>📈</b><span>Investment</span></button>
+        </div>
+      </details>
 
-    <div class="sub">
+      <button type="submit" formaction="setting.html" class="nb"><b>⚙️</b><span>Setting</span></button>
 
-      <button type="button" class="si"
-        onclick="openPage('monthlysummary')">
-        <b>🧾</b><span>Monthly Summary</span>
-      </button>
+    </form>
 
-      <button type="button" class="si"
-        onclick="openPage('customsummary')">
-        <b>🗓️</b><span>Custom Summary</span>
-      </button>
-
-      <button type="button" class="si on" aria-current="page"
-        onclick="openPage('investment')">
-        <b>📈</b><span>Investment</span>
-      </button>
-
-    </div>
-  </details>
-
-  <button type="button" class="nb"
-    onclick="openPage('setting')">
-    <b>⚙️</b><span>Setting</span>
-  </button>
-
-</nav>
-
-<script>
-function openPage(page) {
-  var appUrl = "<?= webAppUrl ?>";
-  window.top.location.href = appUrl + "?page=" + page;
-}
-</script>
-<!-- Navigation closed --> 
     <div class="icons">
       <button class="ib" id="themeBtn" title="Dark / Light">🌙</button>
     </div>
