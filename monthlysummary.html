@@ -245,62 +245,71 @@ th.r,td.r{text-align:right}
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-/* MONTHLY REPORT CHARTS */
+
+/* PREMIUM MONTHLY CHART DESIGN */
 
 .report-chart {
   position: relative;
   width: 100%;
-  max-width: 340px;
-  height: 260px;
-  margin: 15px auto;
+  height: 280px;
+  max-width: 380px;
+  margin: 10px auto 18px;
 }
 
 .chart-legend {
   display: grid;
-  grid-template-columns: 1fr;
   gap: 9px;
-  margin-top: 15px;
+  margin-top: 12px;
 }
 
-.legend-item {
-  display: flex;
+.modern-legend-row {
+  display: grid;
+  grid-template-columns: 10px minmax(65px, 1fr) auto auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 9px;
   padding: 9px 11px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  font-size: 13px;
-}
-
-.legend-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-weight: 600;
+  border-radius: 10px;
+  background: var(--soft, rgba(128,128,128,.07));
+  font-size: 12px;
 }
 
 .legend-dot {
-  width: 11px;
-  height: 11px;
-  min-width: 11px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
 }
 
-.legend-value {
-  font-weight: 800;
+.legend-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
-.chart-empty {
+.legend-amount {
+  color: var(--mute);
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.empty-chart {
   text-align: center;
   color: var(--mute);
-  padding: 15px;
+  padding: 20px;
   font-size: 13px;
 }
+
+@media(max-width:480px) {
+  .report-chart {
+    height: 245px;
+  }
+
+  .modern-legend-row {
+    gap: 6px;
+    font-size: 11px;
+  }
+}
+
 /* MONTHLY TRANSACTION TABLE */
 
 #monthlyReportTable {
@@ -390,7 +399,51 @@ th.r,td.r{text-align:right}
   background: #fee2e2;
   color: #dc2626;
 }
+
+/* INCOME / EXPENSE OVAL BADGES */
+
+.type-badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 50px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Income - Green */
+.type-badge.inc {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+
+/* Expense - Red */
+.type-badge.exp {
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+}
+
+/* Income Amount - Green */
+.amount-income {
+  color: #15803d !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+}
+
+/* Expense Amount - Red */
+.amount-expense {
+  color: #dc2626 !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+}
+
 </style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 </head>
 <body>
 <div class="wrap">
@@ -486,6 +539,25 @@ th.r,td.r{text-align:right}
         <span id="reportRecordCount">0 Records</span>
       </div>
 
+<!-- MONTHLY REPORT FILTERS -->
+<div class="tools noprint" style="margin:12px 0;display:flex;gap:10px;flex-wrap:wrap">
+
+  <input
+    type="search"
+    id="reportSearch"
+    class="s"
+    placeholder="Search ID, category, remark..."
+    aria-label="Search monthly transactions"
+  >
+
+  <div class="seg" id="reportSeg">
+    <button type="button" data-t="all" class="on">All</button>
+    <button type="button" data-t="income">Income</button>
+    <button type="button" data-t="expense">Expense</button>
+  </div>
+
+</div>
+
       <div class="tw">
         <table id="monthlyReportTable">
           <thead>
@@ -573,6 +645,721 @@ themeBtn.addEventListener("click", function() {
     }
 
 });
+// ==========================================
+// PAISATRACK - GOOGLE APPS SCRIPT CONNECTION
+// ==========================================
+
+const API_URL = "https://script.google.com/macros/s/AKfycbykF8hJ4FHUI7Vhv_18vFoPDpnm2UC7GWuJ9LWmQHvGdPjuD0OD-bllj2eplIomqvSA/exec";
+
+// =============================================
+// PAISATRACK - MONTHLY SUMMARY REPORT
+// =============================================
+
+let reportAllData = [];
+let reportFilteredData = [];
+let reportCurrentPage = 1;
+const reportPageSize = 10;
+
+let expenseChartInstance = null;
+let incomeChartInstance = null;
+
+
+// =============================================
+// DATE HELPERS
+// =============================================
+
+function reportParseDate(value) {
+
+  if (!value) return null;
+
+  const text = String(value).substring(0, 10);
+
+  // YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    const [year, month, day] = text.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  // DD-MMM-YYYY
+  if (/^\d{2}-[A-Za-z]{3}-\d{4}$/.test(text)) {
+
+    const [day, monthName, year] = text.split("-");
+
+    const months = [
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    ];
+
+    const month = months.indexOf(monthName);
+
+    if (month !== -1) {
+      return new Date(Number(year), month, Number(day));
+    }
+  }
+
+  const parsed = new Date(text);
+
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+
+function reportFormatDate(value) {
+
+  const date = reportParseDate(value);
+
+  if (!date) return "-";
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  });
+}
+
+
+function reportMoney(value) {
+
+  return "₹" + Number(value || 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 2
+  });
+}
+
+
+function reportSafeText(value) {
+
+  return String(value ?? "-").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+
+// =============================================
+// RECEIVE DATABASE DATA
+// =============================================
+
+function loadMonthlyReportData(transactions) {
+
+  reportAllData = Array.isArray(transactions)
+    ? transactions
+    : [];
+
+  const monthInput = document.getElementById("rmonth");
+
+  // Default: current month
+  if (monthInput && !monthInput.value) {
+    const now = new Date();
+
+    monthInput.value =
+      now.getFullYear() + "-" +
+      String(now.getMonth() + 1).padStart(2, "0");
+  }
+
+  updateMonthlyReport();
+}
+
+
+// =============================================
+// FILTER SELECTED MONTH
+// =============================================
+
+function getSelectedMonthData() {
+
+  const selectedMonth = document.getElementById("rmonth").value;
+
+  if (!selectedMonth) return [];
+
+  return reportAllData.filter(item => {
+
+    const date = reportParseDate(item.date);
+
+    if (!date) return false;
+
+    const itemMonth =
+      date.getFullYear() + "-" +
+      String(date.getMonth() + 1).padStart(2, "0");
+
+    return itemMonth === selectedMonth;
+  });
+}
+
+
+// =============================================
+// UPDATE ALL MONTHLY REPORTS
+// =============================================
+
+function updateMonthlyReport() {
+
+  const monthData = getSelectedMonthData();
+
+  let totalIncome = 0;
+  let totalExpense = 0;
+  let biggestExpense = 0;
+  let biggestExpenseName = "-";
+
+  const expenseCategories = {};
+  const incomeCategories = {};
+
+  monthData.forEach(item => {
+
+    const type = String(item.type || "").toLowerCase();
+    const category = String(item.category || "Other");
+    const amount = Number(item.amount) || 0;
+
+    if (type === "income") {
+
+      totalIncome += amount;
+
+      incomeCategories[category] =
+        (incomeCategories[category] || 0) + amount;
+    }
+
+    if (type === "expense") {
+
+      totalExpense += amount;
+
+      expenseCategories[category] =
+        (expenseCategories[category] || 0) + amount;
+
+      if (amount > biggestExpense) {
+        biggestExpense = amount;
+        biggestExpenseName = category;
+      }
+    }
+
+  });
+
+  // Savings
+  const savings = totalIncome - totalExpense;
+
+  // Average daily expense
+  const [year, month] =
+    document.getElementById("rmonth").value.split("-").map(Number);
+
+  const daysInMonth = new Date(year, month, 0).getDate();
+
+  const averageExpense = daysInMonth
+    ? totalExpense / daysInMonth
+    : 0;
+
+  // Update summary cards
+  document.getElementById("rTotalIncome").textContent =
+    reportMoney(totalIncome);
+
+  document.getElementById("rTotalExpense").textContent =
+    reportMoney(totalExpense);
+
+  document.getElementById("rSavings").textContent =
+    reportMoney(savings);
+
+  document.getElementById("rAvgExpense").textContent =
+    reportMoney(averageExpense);
+
+  document.getElementById("rBiggestExpense").textContent =
+    reportMoney(biggestExpense);
+
+  document.getElementById("rBiggestExpenseName").textContent =
+    biggestExpenseName;
+
+  // Update charts
+  createMonthlyCharts(expenseCategories, incomeCategories);
+
+  // Update transactions
+  reportCurrentPage = 1;
+  applyMonthlyTransactionFilters(monthData);
+}
+
+
+// =============================================
+// CREATE EXPENSE + INCOME CHARTS
+// =============================================
+
+
+function createMonthlyCharts(expenseData, incomeData) {
+
+  if (typeof Chart === "undefined") {
+    console.error("Chart.js not loaded");
+    return;
+  }
+
+  if (expenseChartInstance) expenseChartInstance.destroy();
+  if (incomeChartInstance) incomeChartInstance.destroy();
+
+  const expenseLabels = Object.keys(expenseData);
+  const expenseValues = Object.values(expenseData);
+
+  const incomeLabels = Object.keys(incomeData);
+  const incomeValues = Object.values(incomeData);
+
+  const expenseTotal = expenseValues.reduce((a, b) => a + b, 0);
+  const incomeTotal = incomeValues.reduce((a, b) => a + b, 0);
+
+  const palette = [
+    "#16a34a", "#3b82f6", "#f59e0b",
+    "#ef4444", "#8b5cf6", "#06b6d4",
+    "#ec4899", "#64748b", "#84cc16"
+  ];
+
+  // Center text plugin
+  const centerTextPlugin = {
+    id: "centerText",
+
+    afterDraw(chart) {
+
+      const config = chart.config.options.plugins.centerText;
+      if (!config) return;
+
+      const { ctx, chartArea } = chart;
+
+      if (!chartArea) return;
+
+      const x = (chartArea.left + chartArea.right) / 2;
+      const y = (chartArea.top + chartArea.bottom) / 2;
+
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      ctx.font = "12px sans-serif";
+      ctx.fillStyle = "#888";
+      ctx.fillText(config.label, x, y - 11);
+
+      ctx.font = "bold 17px sans-serif";
+      ctx.fillStyle = getComputedStyle(document.body).color;
+      ctx.fillText(reportMoney(config.total), x, y + 12);
+
+      ctx.restore();
+    }
+  };
+
+  // Expense Doughnut Chart
+  expenseChartInstance = new Chart(
+    document.getElementById("expenseChart"),
+    {
+      type: "doughnut",
+
+      data: {
+        labels: expenseLabels,
+        datasets: [{
+          data: expenseValues,
+          backgroundColor: expenseLabels.map(
+            (_, i) => palette[i % palette.length]
+          ),
+          borderWidth: 3,
+          borderColor: getComputedStyle(document.body)
+            .getPropertyValue("--card").trim() || "#fff",
+          hoverOffset: 10,
+          borderRadius: 5,
+          spacing: 2
+        }]
+      },
+
+      plugins: [centerTextPlugin],
+
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "72%",
+
+        plugins: {
+          centerText: {
+            label: "Total Expense",
+            total: expenseTotal
+          },
+
+          legend: {
+            display: false
+          },
+
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const value = Number(context.raw) || 0;
+                const percentage = expenseTotal
+                  ? (value / expenseTotal * 100).toFixed(1)
+                  : 0;
+
+                return `${context.label}: ${reportMoney(value)} (${percentage}%)`;
+              }
+            }
+          }
+        }
+      }
+    }
+  );
+
+  // Income Doughnut Chart
+  incomeChartInstance = new Chart(
+    document.getElementById("incomeChart"),
+    {
+      type: "doughnut",
+
+      data: {
+        labels: incomeLabels,
+        datasets: [{
+          data: incomeValues,
+          backgroundColor: incomeLabels.map(
+            (_, i) => palette[i % palette.length]
+          ),
+          borderWidth: 3,
+          borderColor: getComputedStyle(document.body)
+            .getPropertyValue("--card").trim() || "#fff",
+          hoverOffset: 10,
+          borderRadius: 5,
+          spacing: 2
+        }]
+      },
+
+      plugins: [centerTextPlugin],
+
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "72%",
+
+        plugins: {
+          centerText: {
+            label: "Total Income",
+            total: incomeTotal
+          },
+
+          legend: {
+            display: false
+          },
+
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const value = Number(context.raw) || 0;
+                const percentage = incomeTotal
+                  ? (value / incomeTotal * 100).toFixed(1)
+                  : 0;
+
+                return `${context.label}: ${reportMoney(value)} (${percentage}%)`;
+              }
+            }
+          }
+        }
+      }
+    }
+  );
+
+  // Custom legends
+  function makeLegend(labels, values, total, elementId) {
+
+    document.getElementById(elementId).innerHTML =
+      labels.length
+        ? labels.map((name, i) => {
+
+            const percent = total
+              ? (values[i] / total * 100).toFixed(1)
+              : "0.0";
+
+            return `
+              <div class="modern-legend-row">
+                <span class="legend-dot"
+                  style="background:${palette[i % palette.length]}">
+                </span>
+
+                <span class="legend-name">
+                  ${reportSafeText(name)}
+                </span>
+
+                <b>${percent}%</b>
+                <span class="legend-amount">
+                  ${reportMoney(values[i])}
+                </span>
+              </div>
+            `;
+
+          }).join("")
+        : '<div class="empty-chart">No data available</div>';
+  }
+
+  makeLegend(
+    expenseLabels, expenseValues, expenseTotal, "rexp"
+  );
+
+  makeLegend(
+    incomeLabels, incomeValues, incomeTotal, "rinc"
+  );
+}
+
+
+// =============================================
+// MONTHLY TABLE FILTERS
+// =============================================
+
+function applyMonthlyTransactionFilters(monthData) {
+
+  const search = document.getElementById("reportSearch")
+    .value.trim().toLowerCase();
+
+  const selectedType =
+    document.querySelector("#reportSeg button.on")?.dataset.t || "all";
+
+  reportFilteredData = monthData.filter(item => {
+
+    const type = String(item.type || "").toLowerCase();
+
+    if (selectedType !== "all" && type !== selectedType) {
+      return false;
+    }
+
+    const searchText = [
+      item.id,
+      item.date,
+      item.type,
+      item.category,
+      item.amount,
+      item.remark,
+      item.paymentMode
+    ].join(" ").toLowerCase();
+
+    return !search || searchText.includes(search);
+  });
+
+  reportCurrentPage = 1;
+  displayMonthlyReportTable();
+}
+
+
+// =============================================
+// DISPLAY MONTHLY TRANSACTIONS TABLE
+// =============================================
+
+function displayMonthlyReportTable() {
+
+  const tbody = document.getElementById("monthlyReportBody");
+  const count = document.getElementById("reportRecordCount");
+
+  const total = reportFilteredData.length;
+  const totalPages = Math.ceil(total / reportPageSize);
+
+  if (reportCurrentPage > totalPages && totalPages > 0) {
+    reportCurrentPage = totalPages;
+  }
+
+  const start = (reportCurrentPage - 1) * reportPageSize;
+
+  const pageData = reportFilteredData.slice(
+    start,
+    start + reportPageSize
+  );
+
+  count.textContent = total + " Records";
+
+  if (!total) {
+
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7" style="text-align:center;padding:20px">
+          No transactions found for this month
+        </td>
+      </tr>
+    `;
+
+  } else {
+
+    tbody.innerHTML = pageData.map(item => {
+
+      const type = String(item.type || "").toLowerCase();
+
+      const typeClass = type === "income" ? "inc" : "exp";
+
+      const amountClass = type === "income"
+        ? "amount-income"
+        : "amount-expense";
+
+      
+return `
+  <tr>
+    <td>${reportSafeText(item.id)}</td>
+
+    <td>${reportSafeText(reportFormatDate(item.date))}</td>
+
+    <td>
+      <span class="type-badge ${typeClass}">
+        ${reportSafeText(item.type)}
+      </span>
+    </td>
+
+    <td>${reportSafeText(item.category)}</td>
+
+    <td class="r ${amountClass}">
+      ${reportMoney(item.amount)}
+    </td>
+
+    <td>${reportSafeText(item.remark || "-")}</td>
+
+    <td>${reportSafeText(item.paymentMode || "-")}</td>
+  </tr>
+`;
+
+
+    }).join("");
+  }
+
+  // Pagination
+  const oldPager = document.getElementById("monthlyReportPager");
+
+  if (oldPager) oldPager.remove();
+
+  const pager = document.createElement("div");
+
+  pager.id = "monthlyReportPager";
+  pager.className = "pager noprint";
+
+  if (totalPages > 1) {
+
+    pager.innerHTML = `
+      <button type="button"
+        ${reportCurrentPage === 1 ? "disabled" : ""}
+        onclick="changeMonthlyReportPage(${reportCurrentPage - 1})">
+        ‹ Previous
+      </button>
+    `;
+
+    for (let page = 1; page <= totalPages; page++) {
+
+      pager.innerHTML += `
+        <button type="button"
+          class="${page === reportCurrentPage ? "active" : ""}"
+          onclick="changeMonthlyReportPage(${page})">
+          ${page}
+        </button>
+      `;
+    }
+
+    pager.innerHTML += `
+      <button type="button"
+        ${reportCurrentPage === totalPages ? "disabled" : ""}
+        onclick="changeMonthlyReportPage(${reportCurrentPage + 1})">
+        Next ›
+      </button>
+    `;
+  }
+
+  const tableWrapper = document.querySelector(
+    "#monthlyReportTable"
+  ).parentElement;
+
+  tableWrapper.parentElement.appendChild(pager);
+}
+
+
+// =============================================
+// CHANGE REPORT TABLE PAGE
+// =============================================
+
+function changeMonthlyReportPage(page) {
+
+  const totalPages = Math.ceil(
+    reportFilteredData.length / reportPageSize
+  );
+
+  if (page < 1 || page > totalPages) return;
+
+  reportCurrentPage = page;
+  displayMonthlyReportTable();
+}
+
+
+// =============================================
+// EVENT LISTENERS
+// =============================================
+
+document.getElementById("rmonth").addEventListener(
+  "change",
+  updateMonthlyReport
+);
+
+document.getElementById("reportSearch").addEventListener(
+  "input",
+  function() {
+    applyMonthlyTransactionFilters(getSelectedMonthData());
+  }
+);
+
+document.querySelectorAll("#reportSeg button").forEach(button => {
+
+  button.addEventListener("click", function() {
+
+    document.querySelectorAll("#reportSeg button").forEach(btn => {
+      btn.classList.remove("on");
+    });
+
+    this.classList.add("on");
+
+    applyMonthlyTransactionFilters(getSelectedMonthData());
+  });
+
+});
+
+
+// =============================================
+// PRINT / SAVE AS PDF
+// =============================================
+
+document.getElementById("print").addEventListener(
+  "click",
+  function() {
+    window.print();
+  }
+);
+
+// Load data directly from Google Sheet for Monthly Report
+
+function loadReportFromGoogleSheet() {
+
+  const callbackName =
+    "reportCallback_" + Date.now();
+
+  const script = document.createElement("script");
+
+  window[callbackName] = function(response) {
+
+    delete window[callbackName];
+    script.remove();
+
+    const transactions = Array.isArray(response)
+      ? response
+      : (response && Array.isArray(response.data)
+          ? response.data
+          : []);
+
+    loadMonthlyReportData(transactions);
+  };
+
+  script.onerror = function() {
+
+    delete window[callbackName];
+    script.remove();
+
+    document.getElementById("monthlyReportBody").innerHTML = `
+      <tr>
+        <td colspan="7" style="text-align:center">
+          Google Sheet data load failed
+        </td>
+      </tr>
+    `;
+  };
+
+  script.src =
+    API_URL +
+    "?action=list&callback=" +
+    encodeURIComponent(callbackName);
+
+  document.body.appendChild(script);
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  loadReportFromGoogleSheet();
+});
+
 </script>
 </body>
 </html>
