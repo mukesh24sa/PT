@@ -416,6 +416,7 @@ th.r,td.r{text-align:right}
 }
 </style>
 </head>
+
 <body>
 <div class="wrap">
   <header>
@@ -474,6 +475,11 @@ th.r,td.r{text-align:right}
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<!-- PDF LIBRARY -->
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+
+<!-- PDF TABLE PLUGIN -->
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
 
 <!-- DEFAULT DATE RANGE: From = is mahine ki 1 tarikh, To = aaj ki date -->
 <script>
@@ -540,6 +546,505 @@ themeBtn.addEventListener("click", function() {
     }
 
 });
+
+// ========================================
+// PAISATRACK - CSV, PDF & JSON BACKUP
+// ========================================
+
+const PAISA_API =
+"https://script.google.com/macros/s/AKfycbykF8hJ4FHUI7Vhv_18vFoPDpnm2UC7GWuJ9LWmQHvGdPjuD0OD-bllj2eplIomqvSA/exec";
+
+let paisaExportTransactions = [];
+
+// ----------------------------------------
+// SHOW MESSAGE
+// ----------------------------------------
+
+function exportMessage(message) {
+  const toast = document.getElementById("toast");
+
+  if (toast) {
+    toast.textContent = message;
+    toast.classList.add("show");
+
+    setTimeout(() => {
+      toast.classList.remove("show");
+    }, 3000);
+  } else {
+    alert(message);
+  }
+}
+
+// ----------------------------------------
+// LOAD GOOGLE SHEET DATA (JSONP)
+// ----------------------------------------
+
+function loadExportTransactions() {
+
+  return new Promise((resolve, reject) => {
+
+    const callbackName =
+      "paisaExportCallback_" + Date.now();
+
+    const script = document.createElement("script");
+
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error("Data loading timeout"));
+    }, 20000);
+
+    function cleanup() {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+    }
+
+    window[callbackName] = function(response) {
+
+      cleanup();
+
+      try {
+
+        if (typeof response === "string") {
+          response = JSON.parse(response);
+        }
+
+        const rows = Array.isArray(response)
+          ? response
+          : Array.isArray(response.data)
+          ? response.data
+          : [];
+
+        if (!rows.length) {
+          resolve([]);
+          return;
+        }
+
+        paisaExportTransactions = rows;
+        resolve(rows);
+
+      } catch (error) {
+        reject(error);
+      }
+    };
+
+    script.onerror = function() {
+      cleanup();
+      reject(new Error("Google Sheet data load failed"));
+    };
+
+    script.src =
+      PAISA_API +
+      "?action=list&callback=" +
+      callbackName;
+
+    document.body.appendChild(script);
+
+  });
+}
+
+// ----------------------------------------
+// DATE FORMAT
+// ----------------------------------------
+
+function exportDateKey(value) {
+
+  if (!value) return "";
+
+  const str = String(value).trim();
+
+  // YYYY-MM-DD or ISO format
+  let match = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+  if (match) return match[0];
+
+  // DD/MM/YYYY or DD-MM-YYYY
+  match = str.match(/^(\d{2})[\/-](\d{2})[\/-](\d{4})/);
+
+  if (match) {
+    return match[3] + "-" + match[2] + "-" + match[1];
+  }
+
+  const date = new Date(value);
+
+  if (isNaN(date.getTime())) return "";
+
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0")
+  ].join("-");
+}
+
+// ----------------------------------------
+// FILTER BY SELECTED DATE RANGE
+// ----------------------------------------
+
+function getExportFilteredData(rows) {
+
+  const from =
+    document.getElementById("xfrom").value;
+
+  const to =
+    document.getElementById("xto").value;
+
+  if (from && to && from > to) {
+    throw new Error("From Date, To Date se badi nahi ho sakti.");
+  }
+
+  return rows.filter(item => {
+
+    const date = exportDateKey(item.date);
+
+    if (!date) return false;
+
+    if (from && date < from) return false;
+
+    if (to && date > to) return false;
+
+    return true;
+
+  });
+}
+
+// ----------------------------------------
+// CSV EXPORT
+// ----------------------------------------
+
+document.getElementById("exportCsv").addEventListener("click", async function() {
+
+  const btn = this;
+  btn.disabled = true;
+  btn.textContent = "⏳ Preparing CSV...";
+
+  try {
+
+    const rows = await loadExportTransactions();
+
+    const data = getExportFilteredData(rows);
+
+    if (!data.length) {
+      exportMessage("Selected date range mein koi data nahi hai.");
+      return;
+    }
+
+    const headers = [
+      "ID",
+      "Date",
+      "Transaction_Type",
+      "Category",
+      "Amount",
+      "Remark",
+      "Payment_Mode"
+    ];
+
+    const csvRows = data.map(item => [
+      item.id,
+      item.date,
+      item.type,
+      item.category,
+      item.amount,
+      item.remark,
+      item.paymentMode
+    ]);
+
+    function escapeCSV(value) {
+      let text = String(value ?? "");
+
+      if (/^[=+\-@\t\r]/.test(text)) {
+        text = "'" + text;
+      }
+
+      return '"' + text.replace(/"/g, '""') + '"';
+    }
+
+    const csvContent = [
+      headers,
+      ...csvRows
+    ].map(row =>
+      row.map(escapeCSV).join(",")
+    ).join("\r\n");
+
+    const blob = new Blob(
+      ["\uFEFF" + csvContent],
+      { type: "text/csv;charset=utf-8;" }
+    );
+
+    downloadExportFile(
+      blob,
+      "PaisaTracker_Transactions.csv"
+    );
+
+    exportMessage("CSV downloaded successfully!");
+
+  } catch (error) {
+    exportMessage(error.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "⬇ Export CSV";
+  }
+
+});
+
+// ----------------------------------------
+// PDF EXPORT
+// ----------------------------------------
+
+document.getElementById("exportPdf").addEventListener("click", async function() {
+
+  const btn = this;
+  btn.disabled = true;
+  btn.textContent = "⏳ Preparing PDF...";
+
+  try {
+
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      throw new Error("PDF library load nahi hui. Page refresh karein.");
+    }
+
+    const rows = await loadExportTransactions();
+
+    const data = getExportFilteredData(rows);
+
+    if (!data.length) {
+      exportMessage("Selected date range mein koi data nahi hai.");
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+
+    const doc = new jsPDF({
+      orientation: "landscape",
+      unit: "mm",
+      format: "a4"
+    });
+
+    const from = document.getElementById("xfrom").value;
+    const to = document.getElementById("xto").value;
+
+    const income = data
+      .filter(x => String(x.type).toLowerCase() === "income")
+      .reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+
+    const expense = data
+      .filter(x => String(x.type).toLowerCase() === "expense")
+      .reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+
+    // PDF HEADER
+doc.setFillColor(29, 42, 77);
+doc.rect(0, 0, 297, 40, "F");
+
+doc.setTextColor(255, 255, 255);
+doc.setFontSize(21);
+doc.setFont("helvetica", "bold");
+doc.text("PAISATRACKER", 14, 13);
+
+doc.setFontSize(10);
+doc.setFont("helvetica", "normal");
+doc.text("Income & Expense Statement", 14, 21);
+
+// USER NAME
+doc.setFontSize(10);
+doc.setFont("helvetica", "bold");
+doc.text("Mukesh Choubisa", 14, 29);
+
+    doc.setFontSize(9);
+    doc.text(
+      "Period: " + (from || "All") + " to " + (to || "All"),
+      280, 15,
+      { align: "right" }
+    );
+
+    // SUMMARY
+    doc.setTextColor(21, 128, 61);
+    doc.setFontSize(11);
+    doc.text("Income: Rs. " + income.toLocaleString("en-IN"), 14, 45);
+
+    doc.setTextColor(220, 38, 38);
+    doc.text("Expense: Rs. " + expense.toLocaleString("en-IN"), 85, 45);
+
+    doc.setTextColor(37, 99, 235);
+    doc.text(
+      "Balance: Rs. " + (income - expense).toLocaleString("en-IN"),
+      165, 45
+    );
+
+    doc.setTextColor(70, 70, 70);
+    doc.setFontSize(9);
+    doc.text("Total Records: " + data.length, 280, 45, {
+      align: "right"
+    });
+
+    // TABLE
+    doc.autoTable({
+
+      startY: 52,
+
+      head: [[
+        "ID",
+        "Date",
+        "Type",
+        "Category",
+        "Amount (Rs.)",
+        "Remark",
+        "Payment Mode"
+      ]],
+
+      body: data.map(item => [
+        item.id,
+        item.date,
+        item.type,
+        item.category,
+        Number(item.amount || 0).toLocaleString("en-IN"),
+        item.remark || "-",
+        item.paymentMode || "-"
+      ]),
+
+      theme: "grid",
+
+      styles: {
+        fontSize: 8,
+        cellPadding: 3,
+        overflow: "linebreak"
+      },
+
+      headStyles: {
+        fillColor: [29, 42, 77],
+        textColor: 255,
+        fontStyle: "bold"
+      },
+
+      alternateRowStyles: {
+        fillColor: [242, 244, 249]
+      },
+
+      columnStyles: {
+        0: { cellWidth: 15 },
+        1: { cellWidth: 27 },
+        2: { cellWidth: 25 },
+        3: { cellWidth: 30 },
+        4: { cellWidth: 28, halign: "right" },
+        5: { cellWidth: "auto" },
+        6: { cellWidth: 30 }
+      },
+
+      
+
+    });
+// ========================================
+// PDF FOOTER - ALL PAGES
+// ========================================
+
+const totalPages = doc.internal.getNumberOfPages();
+
+for (let i = 1; i <= totalPages; i++) {
+
+  doc.setPage(i);
+
+  // Footer line
+  doc.setDrawColor(220, 225, 235);
+  doc.setLineWidth(0.4);
+  doc.line(14, 200, 283, 200);
+
+  // Footer text
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(100, 110, 130);
+
+  doc.text(
+    "PaisaTracker | Prepared by Mukesh Choubisa",
+    14,
+    205
+  );
+
+  doc.text(
+    "Page " + i + " of " + totalPages,
+    283,
+    205,
+    { align: "right" }
+  );
+}
+    doc.save("PaisaTracker_Report.pdf");
+
+    exportMessage("PDF downloaded successfully!");
+
+  } catch (error) {
+    exportMessage(error.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "📄 Export PDF";
+  }
+
+});
+
+// ----------------------------------------
+// JSON BACKUP - ALL TRANSACTIONS
+// ----------------------------------------
+
+document.getElementById("backupJson").addEventListener("click", async function() {
+
+  const btn = this;
+  btn.disabled = true;
+  btn.textContent = "⏳ Creating Backup...";
+
+  try {
+
+    const rows = await loadExportTransactions();
+
+    if (!rows.length) {
+      exportMessage("Backup ke liye koi data nahi mila.");
+      return;
+    }
+
+    const backup = {
+      app: "PaisaTracker",
+      version: "1.0",
+      backupDate: new Date().toISOString(),
+      totalRecords: rows.length,
+      transactions: rows
+    };
+
+    const blob = new Blob(
+      [JSON.stringify(backup, null, 2)],
+      { type: "application/json;charset=utf-8" }
+    );
+
+    downloadExportFile(
+      blob,
+      "PaisaTracker_Backup.json"
+    );
+
+    exportMessage("JSON Backup downloaded successfully!");
+
+  } catch (error) {
+    exportMessage(error.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "💾 Download Backup (JSON)";
+  }
+
+});
+
+// ----------------------------------------
+// COMMON DOWNLOAD FUNCTION
+// ----------------------------------------
+
+function downloadExportFile(blob, filename) {
+
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 </script>
 </body>
 </html>
