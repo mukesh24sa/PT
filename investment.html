@@ -416,7 +416,167 @@ th.r,td.r{text-align:right}
   background: #fee2e2;
   color: #dc2626;
 }
+/* INVEST BADGE DESIGN */
+.bd.invest {
+  background: linear-gradient(135deg, #f3e8ff, #e9d5ff);
+  border: 1.5px solid #a855f7;
+  border-left: 5px solid #9333ea;
+  border-radius: 12px;
+  padding: 14px;
+  color: #d0a7f0;
+  box-shadow: 0 3px 10px rgba(147, 51, 234, 0.12);
+}
+
+.bd.invest b {
+  color: #9344cf;
+  font-size: 22px;
+}
+
+.bd.invest small {
+  color: #953ed8;
+}
+/* INVESTMENT SEARCH */
+.investment-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 15px 0;
+  width: 100%;
+  min-width: 0;
+}
+
+#investmentSearch {
+  flex: 1;
+  min-width: 100px;
+  padding: 11px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 13px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+#investmentSearch:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99,102,241,.12);
+}
+
+/* FILTER BUTTONS */
+.investment-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.investment-filters button {
+  padding: 9px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 20px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.investment-filters button:hover {
+  transform: translateY(-1px);
+  border-color: #6366f1;
+}
+
+.investment-filters button.active {
+  background: #4338ca;
+  color: white;
+  border-color: #4338ca;
+}
+
+/* CATEGORY BADGES */
+.inv-category {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.inv-sip {
+  color: #15803d;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+}
+
+.inv-stock {
+  color: #1d4ed8;
+  background: #dbeafe;
+  border: 1px solid #93c5fd;
+}
+
+.inv-ppf {
+  color: #be185d;
+  background: #fce7f3;
+  border: 1px solid #f9a8d4;
+}
+
+.inv-invest {
+  color: #c2410c;
+  background: #ffedd5;
+  border: 1px solid #fdba74;
+}
+
+/* AMOUNT COLOURS */
+.inv-amount {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.inv-amount.inv-sip {
+  color: #15803d;
+  background: transparent;
+  border: none;
+}
+
+.inv-amount.inv-stock {
+  color: #1d4ed8;
+  background: transparent;
+  border: none;
+}
+
+.inv-amount.inv-ppf {
+  color: #be185d;
+  background: transparent;
+  border: none;
+}
+
+.inv-amount.inv-invest {
+  color: #c2410c;
+  background: transparent;
+  border: none;
+}
+
+@media(max-width:600px) {
+  .investment-toolbar {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  #investmentSearch {
+    flex: 1 0 125px;
+  }
+  .investment-filters {
+    gap: 5px;
+  }
+  .investment-filters button {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+}
+
 </style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -463,7 +623,7 @@ th.r,td.r{text-align:right}
         <div class="bd t">
           <small>💼 Total Investment</small>
           <b id="rTotalInvest">₹0</b>
-          <small>SIP + Stock + PPF</small>
+          <small>SIP + Stock + PPF + Invest</small>
         </div>
 
         <div class="bd sip">
@@ -483,7 +643,11 @@ th.r,td.r{text-align:right}
           <b id="rPpf">₹0</b>
           <small id="rPpfShare">0% of total</small>
         </div>
-
+        <div class="bd invest">
+           <small>💎 Invest</small>
+          <b id="rInvest">₹0</b>
+          <small id="rInvestShare">0% of total</small>
+          </div>
       </div>
     </div>
 
@@ -507,35 +671,90 @@ th.r,td.r{text-align:right}
 
     </div>
 
-    <div class="card">
-      <div class="rh">
-        <h2 style="margin:0">📋 Investment Transactions</h2>
-        <span id="reportRecordCount">0 Records</span>
-      </div>
+    
+<div class="card">
 
-      <div class="tw">
-        <table id="monthlyReportTable">
-          <thead>
-            <tr>
-              <th>🆔 ID</th>
-              <th>📅 Date</th>
-              <th>Category</th>
-              <th>Amount</th>
-              <th>Remark</th>
-              <th>Payment Mode</th>
-            </tr>
-          </thead>
+  <div class="rh">
+    <h2 style="margin:0">📋 Investment Transactions</h2>
+    <span id="reportRecordCount">0 Records</span>
+  </div>
 
-          <tbody id="monthlyReportBody">
-            <tr>
-              <td colspan="6" style="text-align:center">
-                Loading data...
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+  
+<!-- INVESTMENT TABLE TOOLBAR -->
+<div class="investment-toolbar">
+
+  <!-- SEARCH BAR -->
+  <input
+    type="search"
+    id="investmentSearch"
+    placeholder="🔍 Search investment..."
+    autocomplete="off"
+  >
+
+  <!-- CATEGORY FILTERS -->
+  <div class="investment-filters" id="investmentFilters">
+
+    <button type="button" class="active" data-filter="all">
+      All
+    </button>
+
+    <button type="button" data-filter="sip">
+      SIP
+    </button>
+
+    <button type="button" data-filter="stock">
+      Stock
+    </button>
+
+    <button type="button" data-filter="ppf">
+      PPF
+    </button>
+
+    <button type="button" data-filter="invest">
+      Invest
+    </button>
+
+  </div>
+
+</div>
+
+<!-- INVESTMENT TABLE -->
+<div class="tw">
+
+  <table id="monthlyReportTable">
+
+    <thead>
+      <tr>
+        <th>🆔 ID</th>
+        <th>📅 Date</th>
+        <th>Category</th>
+        <th>Amount</th>
+        <th>Remark</th>
+        <th>Payment Mode</th>
+      </tr>
+    </thead>
+
+    <tbody id="monthlyReportBody">
+
+      <tr>
+        <td colspan="6" style="text-align:center">
+          Loading data...
+        </td>
+      </tr>
+
+    </tbody>
+
+  </table>
+
+</div>
+
+<!-- RECORD COUNT -->
+<div id="reportRecordCount">
+  0 Records
+</div>
+
+</div>
+
 
   </div>
 </div>
@@ -606,6 +825,808 @@ themeBtn.addEventListener("click", function() {
     }
 
 });
+
+/* =========================================
+   PAISATRACK - INVESTMENT REPORT
+========================================= */
+
+// Existing deployed Google Apps Script Web App URL
+const INVESTMENT_API_URL = "https://script.google.com/macros/s/AKfycbykF8hJ4FHUI7Vhv_18vFoPDpnm2UC7GWuJ9LWmQHvGdPjuD0OD-bllj2eplIomqvSA/exec";
+
+let investmentAllData = [];
+let investmentRangeData = [];
+let investmentFilter = "all";
+let investmentChart = null;
+let trendChartInstance = null;
+
+/* DATE CONVERSION: supports yyyy-mm-dd, dd/mm/yyyy, dd-MMM-yyyy */
+function investmentParseDate(value) {
+  if (!value) return null;
+
+  if (value instanceof Date) {
+    if (isNaN(value.getTime())) return null;
+    return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+  }
+
+  const str = String(value).trim();
+  let match = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+
+  match = str.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (match) {
+    return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+  }
+
+  // Handles values such as 01-Dec-2026
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  }
+  return null;
+}
+
+function investmentMoney(value) {
+  return "₹" + (Number(value) || 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 2
+  });
+}
+
+function investmentSafe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function investmentShowMessage(message) {
+  const toast = document.getElementById("toast");
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 3000);
+}
+
+/* GOOGLE SHEET JSONP LOADER */
+function loadInvestmentFromSheet() {
+  const callbackName = "paisaInvestmentCallback_" + Date.now() + "_" +
+    Math.floor(Math.random() * 10000);
+  const script = document.createElement("script");
+
+  window[callbackName] = function(response) {
+    delete window[callbackName];
+    script.remove();
+
+    const transactions = Array.isArray(response)
+      ? response
+      : (response && Array.isArray(response.data) ? response.data :
+        (response && Array.isArray(response.transactions) ? response.transactions : []));
+
+    investmentAllData = transactions;
+    updateInvestmentReport();
+  };
+
+  script.onerror = function() {
+    delete window[callbackName];
+    script.remove();
+    document.getElementById("monthlyReportBody").innerHTML =
+      '<tr><td colspan="6" style="text-align:center">Google Sheet se data load nahi ho paya. API URL aur deployment check karein.</td></tr>';
+    investmentShowMessage("Google Sheet se data load nahi ho raha!");
+  };
+
+  script.src = INVESTMENT_API_URL + "?action=list&callback=" + encodeURIComponent(callbackName);
+  document.body.appendChild(script);
+}
+
+/* FILTER RECORDS BY SELECTED DATE RANGE AND INVESTMENT CATEGORY */
+function getInvestmentDateRangeData() {
+
+  const fromValue = document.getElementById("rfrom").value;
+  const toValue = document.getElementById("rto").value;
+
+  if (fromValue && toValue && fromValue > toValue) {
+    investmentShowMessage("From Date, To Date se pehle honi chahiye.");
+    return null;
+  }
+
+  const fromDate = fromValue ? investmentParseDate(fromValue) : null;
+  const toDate = toValue ? investmentParseDate(toValue) : null;
+
+  console.log("Total Google Sheet Records:", investmentAllData.length);
+  console.log("First Google Sheet Record:", investmentAllData[0]);
+
+  return investmentAllData.filter(row => {
+
+    // Object format OR Array format
+    const categoryValue = Array.isArray(row)
+      ? row[3]
+      : (row.Category ?? row.category ?? "");
+
+    const dateValue = Array.isArray(row)
+      ? row[1]
+      : (row.Date ?? row.date ?? "");
+
+    const category = String(categoryValue)
+      .trim()
+      .toLowerCase();
+
+    // Only investment categories
+    if (!["sip", "stock", "ppf", "invest"].includes(category)) {
+      return false;
+    }
+
+    const date = investmentParseDate(dateValue);
+
+    if (!date) return false;
+    if (fromDate && date < fromDate) return false;
+    if (toDate && date > toDate) return false;
+
+    return true;
+  });
+}
+
+/* MAIN REPORT: SUMMARY + CHARTS + TABLE */
+
+function updateInvestmentReport() {
+
+  const rangeData = getInvestmentDateRangeData();
+
+  if (rangeData === null || !Array.isArray(rangeData)) {
+    console.log("Investment data is not available:", rangeData);
+    return;
+  }
+
+  investmentRangeData = rangeData;
+
+  let totalSip = 0;
+  let totalStock = 0;
+  let totalPpf = 0;
+  let totalInvest = 0;
+
+  rangeData.forEach(row => {
+
+    // Category read from Google Sheet
+    const categoryValue = Array.isArray(row)
+      ? row[3]
+      : (row.Category ?? row.category ?? "");
+
+    // Amount read from Google Sheet
+    const amountValue = Array.isArray(row)
+      ? row[4]
+      : (row.Amount ?? row.amount ?? 0);
+
+    const category = String(categoryValue)
+      .trim()
+      .toLowerCase();
+
+    const amount = Number(
+      String(amountValue).replace(/[₹,\s]/g, "")
+    ) || 0;
+
+    if (category === "sip") {
+      totalSip += amount;
+    }
+    else if (category === "stock") {
+      totalStock += amount;
+    }
+    else if (category === "ppf") {
+      totalPpf += amount;
+    }
+    else if (category === "invest") {
+      totalInvest += amount;
+    }
+
+  });
+
+  // Total Investment
+  const totalInvestment =
+    totalSip + totalStock + totalPpf + totalInvest;
+
+  // Update Summary Cards
+  document.getElementById("rTotalInvest").textContent =
+    investmentMoney(totalInvestment);
+
+  document.getElementById("rSip").textContent =
+    investmentMoney(totalSip);
+
+  document.getElementById("rStock").textContent =
+    investmentMoney(totalStock);
+
+  document.getElementById("rPpf").textContent =
+    investmentMoney(totalPpf);
+
+  document.getElementById("rInvest").textContent =
+    investmentMoney(totalInvest);
+
+  // Calculate Percentage
+  const share = amount =>
+    (totalInvestment > 0
+      ? (amount / totalInvestment * 100)
+      : 0).toFixed(1) + "% of total";
+
+  document.getElementById("rSipShare").textContent =
+    share(totalSip);
+
+  document.getElementById("rStockShare").textContent =
+    share(totalStock);
+
+  document.getElementById("rPpfShare").textContent =
+    share(totalPpf);
+
+  document.getElementById("rInvestShare").textContent =
+    share(totalInvest);
+
+  // Update Charts and Table
+  updateInvestmentCharts(
+    totalSip,
+    totalStock,
+    totalPpf,
+    totalInvest
+  );
+
+  renderInvestmentTable();
+
+  console.log("Investment Summary:", {
+    SIP: totalSip,
+    Stock: totalStock,
+    PPF: totalPpf,
+    Invest: totalInvest,
+    Total: totalInvestment
+  });
+
+}
+
+/* CATEGORY DOUGHNUT + MONTHLY TREND CHARTS */
+
+
+function updateInvestmentCharts(sip, stock, ppf, invest) {
+
+  // Check Chart.js
+  if (typeof Chart === "undefined") {
+    console.error("Chart.js load nahi hua.");
+    return;
+  }
+
+  const categoryCanvas = document.getElementById("investChart");
+  const trendCanvas = document.getElementById("trendChart");
+
+  if (!categoryCanvas || !trendCanvas) {
+    console.error("Investment chart canvas nahi mila.");
+    return;
+  }
+
+  // Safe amount conversion
+  const toAmount = value => {
+    return Number(
+      String(value ?? 0).replace(/[₹,\s]/g, "")
+    ) || 0;
+  };
+
+  // Read row values (Object + Array support)
+  const getCategory = row => {
+    return String(
+      Array.isArray(row)
+        ? row[3]
+        : (row.Category ?? row.category ?? "")
+    ).trim().toLowerCase();
+  };
+
+  const getDate = row => {
+    return Array.isArray(row)
+      ? row[1]
+      : (row.Date ?? row.date ?? "");
+  };
+
+  const getAmount = row => {
+    return Array.isArray(row)
+      ? row[4]
+      : (row.Amount ?? row.amount ?? 0);
+  };
+
+  // Ensure numeric chart values
+  sip = toAmount(sip);
+  stock = toAmount(stock);
+  ppf = toAmount(ppf);
+  invest = toAmount(invest);
+
+  // ----------------------------------
+  // 1. DOUGHNUT CHART
+  // ----------------------------------
+
+  if (investmentChart) {
+    investmentChart.destroy();
+  }
+
+  investmentChart = new Chart(categoryCanvas, {
+    type: "doughnut",
+
+    data: {
+      labels: ["SIP", "Stock", "PPF", "Invest"],
+
+      datasets: [{
+        data: [sip, stock, ppf, invest],
+
+        backgroundColor: [
+          "#16a34a",
+          "#2563eb",
+          "#ec4899",
+          "#f97316"
+        ],
+
+        borderWidth: 2,
+        borderColor: "#ffffff"
+      }]
+    },
+
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+
+      plugins: {
+        legend: {
+          display: false
+        },
+
+        tooltip: {
+          callbacks: {
+            label: context => {
+
+              const total = context.dataset.data.reduce(
+                (sum, value) => sum + value, 0
+              );
+
+              const amount = toAmount(context.raw);
+
+              const percent = total > 0
+                ? (amount / total * 100).toFixed(1)
+                : "0.0";
+
+              return context.label + ": " +
+                investmentMoney(amount) +
+                " (" + percent + "%)";
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // ----------------------------------
+  // 2. CATEGORY LEGEND
+  // ----------------------------------
+
+  const legend = document.getElementById("rinv");
+
+  const legendData = [
+    ["SIP", sip, "#16a34a"],
+    ["Stock", stock, "#2563eb"],
+    ["PPF", ppf, "#ec4899"],
+    ["Invest", invest, "#f97316"]
+  ];
+
+  if (legend) {
+
+    legend.innerHTML = legendData.map(item => `
+      <div class="legend-item">
+
+        <span class="legend-name">
+          <i class="legend-dot"
+             style="background:${item[2]}"></i>
+          ${item[0]}
+        </span>
+
+        <b class="legend-value">
+          ${investmentMoney(item[1])}
+        </b>
+
+      </div>
+    `).join("");
+  }
+
+  // ----------------------------------
+  // 3. MONTHLY INVESTMENT TOTALS
+  // ----------------------------------
+
+  const monthlyTotals = {};
+
+  const rows = Array.isArray(investmentRangeData)
+    ? investmentRangeData
+    : [];
+
+  rows.forEach(row => {
+
+    const category = getCategory(row);
+
+    // Only investment categories
+    if (!["sip", "stock", "ppf", "invest"].includes(category)) {
+      return;
+    }
+
+    const dateValue = getDate(row);
+    const date = investmentParseDate(dateValue);
+
+    if (!date || isNaN(date.getTime())) {
+      return;
+    }
+
+    const amount = toAmount(getAmount(row));
+
+    const key =
+      date.getFullYear() + "-" +
+      String(date.getMonth() + 1).padStart(2, "0");
+
+    monthlyTotals[key] =
+      (monthlyTotals[key] || 0) + amount;
+  });
+
+  console.log("Monthly Investment Totals:", monthlyTotals);
+
+  const months = Object.keys(monthlyTotals).sort();
+
+  const monthLabels = months.map(key => {
+
+    const parts = key.split("-");
+
+    return new Date(
+      Number(parts[0]),
+      Number(parts[1]) - 1,
+      1
+    ).toLocaleDateString("en-IN", {
+      month: "short",
+      year: "numeric"
+    });
+  });
+
+  const monthValues = months.map(
+    key => monthlyTotals[key]
+  );
+
+  // ----------------------------------
+  // 4. MONTHLY TREND BAR CHART
+  // ----------------------------------
+
+  if (trendChartInstance) {
+    trendChartInstance.destroy();
+  }
+
+  trendChartInstance = new Chart(trendCanvas, {
+
+    type: "bar",
+
+    data: {
+      labels: monthLabels,
+
+      datasets: [{
+        label: "Investment",
+        data: monthValues,
+
+        backgroundColor: "#6366f1",
+        borderRadius: 6,
+        maxBarThickness: 45
+      }]
+    },
+
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+
+      plugins: {
+        legend: {
+          display: false
+        },
+
+        tooltip: {
+          callbacks: {
+            label: context =>
+              investmentMoney(context.raw)
+          }
+        }
+      },
+
+      scales: {
+        y: {
+          beginAtZero: true,
+
+          ticks: {
+            callback: value =>
+              "₹" + Number(value).toLocaleString("en-IN")
+          }
+        }
+      }
+    }
+  });
+
+  // ----------------------------------
+  // 5. TREND LEGEND
+  // ----------------------------------
+
+  const trendLegend = document.getElementById("rtrend");
+
+  if (trendLegend) {
+
+    trendLegend.innerHTML = `
+      <div class="legend-item">
+        <span class="legend-name">
+          📅 Monthly Investment Total
+        </span>
+      </div>
+    `;
+  }
+
+  console.log("Investment Charts Updated Successfully");
+}
+
+
+
+/* =========================================
+   INVESTMENT TABLE - OBJECT + ARRAY SUPPORT
+========================================= */
+
+// Read Google Sheet row values
+function getInvestmentRowValue(row, field) {
+
+  const indexes = {
+    ID: 0,
+    Date: 1,
+    Transaction_Type: 2,
+    Category: 3,
+    Amount: 4,
+    Remark: 5,
+    Payment_Mode: 6
+  };
+
+  if (Array.isArray(row)) {
+    return row[indexes[field]] ?? "";
+  }
+
+  if (row && typeof row === "object") {
+    return row[field] ??
+      row[field.toLowerCase()] ??
+      "";
+  }
+
+  return "";
+}
+
+
+/* RENDER INVESTMENT TABLE */
+
+function renderInvestmentTable() {
+
+  const tbody = document.getElementById("monthlyReportBody");
+
+  if (!tbody) {
+    console.error("Investment table body #monthlyReportBody nahi mila.");
+    return;
+  }
+
+  tbody.innerHTML = "";
+
+  const data = Array.isArray(investmentRangeData)
+    ? investmentRangeData
+    : [];
+
+  // No records
+  if (data.length === 0) {
+
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" style="text-align:center">
+          No Investment Records Found
+        </td>
+      </tr>
+    `;
+
+    applyInvestmentFilters();
+    return;
+  }
+
+  // Sort newest date first
+  const sortedData = [...data].sort((a, b) => {
+
+    const dateA = investmentParseDate(
+      getInvestmentRowValue(a, "Date")
+    );
+
+    const dateB = investmentParseDate(
+      getInvestmentRowValue(b, "Date")
+    );
+
+    return (dateB ? dateB.getTime() : 0) -
+           (dateA ? dateA.getTime() : 0);
+  });
+
+  sortedData.forEach(row => {
+
+    const id = getInvestmentRowValue(row, "ID");
+
+    const category = String(
+      getInvestmentRowValue(row, "Category")
+    ).trim();
+
+    const categoryKey = category.toLowerCase();
+
+    const amount = getInvestmentRowValue(row, "Amount");
+
+    const remark = getInvestmentRowValue(row, "Remark");
+
+    const paymentMode = getInvestmentRowValue(
+      row,
+      "Payment_Mode"
+    );
+
+    const dateValue = getInvestmentRowValue(row, "Date");
+
+    const date = investmentParseDate(dateValue);
+
+    const displayDate = date
+      ? date.toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
+        })
+      : "-";
+
+    // Category colors
+    const colorClass = {
+      sip: "inv-sip",
+      stock: "inv-stock",
+      ppf: "inv-ppf",
+      invest: "inv-invest"
+    }[categoryKey] || "";
+
+    const tr = document.createElement("tr");
+
+    tr.dataset.category = categoryKey;
+
+    tr.innerHTML = `
+      <td>${investmentSafe(id || "-")}</td>
+
+      <td>${investmentSafe(displayDate)}</td>
+
+      <td>
+        <span class="inv-category ${colorClass}">
+          ${investmentSafe(category || "-")}
+        </span>
+      </td>
+
+      <td>
+        <span class="inv-amount ${colorClass}">
+          ${investmentMoney(amount)}
+        </span>
+      </td>
+
+      <td>${investmentSafe(remark || "-")}</td>
+
+      <td>${investmentSafe(paymentMode || "-")}</td>
+    `;
+
+    tbody.appendChild(tr);
+
+  });
+
+  console.log("Investment Table Records:", sortedData.length);
+
+  applyInvestmentFilters();
+}
+
+
+/* =========================================
+   SEARCH + CATEGORY FILTER BUTTONS
+========================================= */
+
+function setupInvestmentFilters() {
+
+  const search = document.getElementById("investmentSearch");
+
+  const filterButtons = document.querySelectorAll(
+    "#investmentFilters button"
+  );
+
+  // Prevent duplicate listeners if setup runs again
+  if (search && !search.dataset.filterReady) {
+
+    search.dataset.filterReady = "true";
+
+    search.addEventListener("input", function() {
+      applyInvestmentFilters();
+    });
+  }
+
+  filterButtons.forEach(button => {
+
+    if (button.dataset.filterReady) return;
+
+    button.dataset.filterReady = "true";
+
+    button.addEventListener("click", function() {
+
+      filterButtons.forEach(btn => {
+        btn.classList.remove("active");
+      });
+
+      this.classList.add("active");
+
+      investmentFilter = this.dataset.filter || "all";
+
+      applyInvestmentFilters();
+
+    });
+
+  });
+
+}
+
+
+/* =========================================
+   APPLY SEARCH + CATEGORY FILTER
+========================================= */
+
+function applyInvestmentFilters() {
+
+  const search = document.getElementById("investmentSearch");
+
+  const searchValue = search
+    ? search.value.toLowerCase().trim()
+    : "";
+
+  const rows = document.querySelectorAll(
+    "#monthlyReportBody tr[data-category]"
+  );
+
+  let visibleCount = 0;
+
+  rows.forEach(row => {
+
+    const category = row.dataset.category || "";
+
+    const matchesCategory =
+      !investmentFilter ||
+      investmentFilter === "all" ||
+      category === investmentFilter;
+
+    const matchesSearch =
+      row.textContent.toLowerCase().includes(searchValue);
+
+    const show = matchesCategory && matchesSearch;
+
+    row.style.display = show ? "" : "none";
+
+    if (show) {
+      visibleCount++;
+    }
+
+  });
+
+  const countElement = document.getElementById(
+    "reportRecordCount"
+  );
+
+  if (countElement) {
+    countElement.textContent = visibleCount + " Records";
+  }
+
+}
+
+/* PRINT */
+function setupInvestmentPrint() {
+  const printButton = document.getElementById("print");
+  if (printButton) printButton.addEventListener("click", () => window.print());
+}
+
+/* PAGE START */
+document.addEventListener("DOMContentLoaded", function() {
+  setupInvestmentPrint();
+  setupInvestmentFilters();
+
+  document.getElementById("rfrom").addEventListener("change", updateInvestmentReport);
+  document.getElementById("rto").addEventListener("change", updateInvestmentReport);
+
+  // Load complete transaction list from Google Sheet once.
+  loadInvestmentFromSheet();
+});
+
+
 </script>
 </body>
 </html>
