@@ -520,6 +520,78 @@ th.r,td.r{text-align:right}
   color: #dc2626 !important;
   font-weight: 800 !important;
 }
+.date-filter {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.date-filter .dp {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.date-filter #print {
+  height: 42px;
+  min-width: 75px;
+  padding: 10px 20px;
+  flex: none;
+  cursor: pointer;
+}
+
+/* Mobile responsive */
+@media(max-width: 600px) {
+  .date-filter {
+    gap: 8px;
+  }
+
+  .date-filter .dp {
+    flex: 1;
+    min-width: 130px;
+  }
+
+  .date-filter .mi {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+.dr {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dr .dp {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#filterok {
+  height: 42px;
+  min-width: 65px;
+  cursor: pointer;
+}
+
+@media(max-width:600px) {
+  .dr {
+    width: 100%;
+  }
+
+  .dr .dp {
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .dr .mi {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -551,18 +623,51 @@ th.r,td.r{text-align:right}
     </div>
   </header>
 
-  <div class="page" id="p-report">
-    <div class="card">
-      <div class="rh">
-        <h2 style="margin:0">Custom Summary Report</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-          <div class="dr">
-            <div class="dp"><label for="rfrom">From Date</label><input type="date" id="rfrom" name="from" class="mi" aria-label="From date"></div>
-            <div class="dp"><label for="rto">To Date</label><input type="date" id="rto" name="to" class="mi" aria-label="To date"></div>
+  
+<div class="page" id="p-report">
+  <div class="card">
+
+    <div class="rh">
+      <h2 style="margin:0">Custom Summary Report</h2>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+
+        <div class="dr">
+
+          <div class="dp">
+            <label for="rfrom">From Date</label>
+            <input type="date" id="rfrom" name="from"
+                   class="mi" aria-label="From date">
           </div>
-          <button class="btn noprint" id="print" style="flex:none;padding:10px 14px;height:42px">🖨 Print / PDF</button>
+
+          <div class="dp">
+            <label for="rto">To Date</label>
+            <input type="date" id="rto" name="to"
+                   class="mi" aria-label="To date">
+          </div>
+
+          <button class="btn" id="filterok" type="button">
+            OK
+          </button>
+
         </div>
+
+        <button class="btn noprint" id="print"
+                type="button"
+                style="flex:none;padding:10px 14px;height:42px">
+          🖨 Print / PDF
+        </button>
+
       </div>
+    </div>
+
+  </div>
+
+  <!-- REPORT CONTENT: OK CLICK KE BAAD HI DIKHEGA -->
+  <div id="customReportContent" style="display:none;">
+
+    <!-- SUMMARY BADGES -->
+    <div class="card">
       <div class="badges" id="rstats">
 
         <div class="bd i">
@@ -594,55 +699,62 @@ th.r,td.r{text-align:right}
       </div>
     </div>
 
+    <!-- CHARTS -->
     <div class="grid2">
 
       <div class="card">
         <h2>💸 Expense Category-wise</h2>
+
         <div class="report-chart">
           <canvas id="expenseChart"></canvas>
         </div>
+
         <div id="rexp" class="chart-legend"></div>
       </div>
 
       <div class="card">
         <h2>💰 Income Source-wise</h2>
+
         <div class="report-chart">
           <canvas id="incomeChart"></canvas>
         </div>
+
         <div id="rinc" class="chart-legend"></div>
       </div>
 
     </div>
 
+    <!-- TRANSACTIONS TABLE -->
     <div class="card">
+
       <div class="rh">
         <h2 style="margin:0">📋 Transactions</h2>
         <span id="reportRecordCount">0 Records</span>
       </div>
 
-<!-- CUSTOM REPORT SEARCH & FILTER -->
-<div class="tools noprint"
-     style="margin:12px 0;display:flex;gap:10px;flex-wrap:wrap">
+      <!-- SEARCH & FILTER -->
+      <div class="tools noprint"
+           style="margin:12px 0;display:flex;gap:10px;flex-wrap:wrap">
 
-  <input
-    type="search"
-    id="customSearch"
-    class="s"
-    placeholder="Search ID, Category, Remark..."
-    aria-label="Search transactions"
-  >
+        <input
+          type="search"
+          id="customSearch"
+          class="s"
+          placeholder="Search ID, Category, Remark..."
+          aria-label="Search transactions"
+        >
 
-  <div class="seg" id="customSeg">
-    <button type="button" data-t="all" class="on">All</button>
-    <button type="button" data-t="income">Income</button>
-    <button type="button" data-t="expense">Expense</button>
-  </div>
+        <div class="seg" id="customSeg">
+          <button type="button" data-t="all" class="on">All</button>
+          <button type="button" data-t="income">Income</button>
+          <button type="button" data-t="expense">Expense</button>
+        </div>
 
-</div>
-
+      </div>
 
       <div class="tw">
         <table id="monthlyReportTable">
+
           <thead>
             <tr>
               <th>🆔 ID</th>
@@ -658,16 +770,19 @@ th.r,td.r{text-align:right}
           <tbody id="monthlyReportBody">
             <tr>
               <td colspan="7" style="text-align:center">
-                Loading data...
+                Please select date range and click OK.
               </td>
             </tr>
           </tbody>
+
         </table>
       </div>
+
     </div>
 
   </div>
 </div>
+
 <div class="toast" id="toast"></div>
 
 <!-- DEFAULT DATE RANGE: From = is mahine ki 1 tarikh, To = aaj ki date -->
@@ -736,787 +851,1075 @@ themeBtn.addEventListener("click", function() {
 
 });
 
-// ==========================================
-// CUSTOM SUMMARY - GOOGLE SHEET DATA LOADER
-// ==========================================
-const API_URL = "https://script.google.com/macros/s/AKfycbykF8hJ4FHUI7Vhv_18vFoPDpnm2UC7GWuJ9LWmQHvGdPjuD0OD-bllj2eplIomqvSA/exec";
-// Google Apps Script Web App URL
+
+// =====================================================
+// PAISATRACK - CUSTOM SUMMARY REPORT
+// GOOGLE SHEET + DATE FILTER + CHART + TABLE
+// =====================================================
+
+
+// =====================================================
+// 1. GOOGLE SHEET API URL
+// =====================================================
+
 const CUSTOM_API_URL =
-  "https://script.google.com/macros/s/AKfycbykF8hJ4FHUI7Vhv_18vFoPDpnm2UC7GWuJ9LWmQHvGdPjuD0OD-bllj2eplIomqvSA/exec";
-
-function loadCustomReportFromSheet() {
-
-  // Unique callback name
-  const callbackName =
-    "customReportCallback_" +
-    Date.now() +
-    "_" +
-    Math.floor(Math.random() * 10000);
-
-  const script = document.createElement("script");
-
-  // Google Sheet response callback
-  window[callbackName] = function(response) {
-
-    // Callback cleanup
-    delete window[callbackName];
-    script.remove();
-
-    // Response ko array mein convert karein
-    const transactions = Array.isArray(response)
-      ? response
-      : (
-          response && Array.isArray(response.data)
-            ? response.data
-            : []
-        );
-
-    // Custom Summary page ka data update karein
-    if (typeof loadCustomReportData === "function") {
-      loadCustomReportData(transactions);
-    } else {
-      console.error("loadCustomReportData() function nahi mila.");
-    }
-  };
-
-  // Error handling
-  script.onerror = function() {
-
-    delete window[callbackName];
-    script.remove();
-
-    alert("Google Sheet se data load nahi ho raha hai. Internet aur API URL check karein.");
-  };
-
-  // JSONP request
-  script.src =
-    CUSTOM_API_URL +
-    "?action=list&callback=" +
-    encodeURIComponent(callbackName);
-
-  document.body.appendChild(script);
-}
+"https://script.google.com/macros/s/AKfycbykF8hJ4FHUI7Vhv_18vFoPDpnm2UC7GWuJ9LWmQHvGdPjuD0OD-bllj2eplIomqvSA/exec";
 
 
-// Page load hone par Google Sheet se data laayein
-document.addEventListener("DOMContentLoaded", function() {
-  loadCustomReportFromSheet();
-});
-
-// =============================================
-// PAISATRACK - CUSTOM DATE SUMMARY REPORT
-// =============================================
+// =====================================================
+// 2. GLOBAL VARIABLES
+// =====================================================
 
 let customAllData = [];
+let customAppliedRangeData = [];
 let customFilteredData = [];
-let customCurrentPage = 1;
 
+let customCurrentPage = 1;
 const customPageSize = 10;
 
 let customExpenseChart = null;
 let customIncomeChart = null;
 
 
-// =============================================
-// DATE HELPERS
-// =============================================
+// =====================================================
+// 3. DATE HELPERS
+// =====================================================
 
 function customParseDate(value) {
 
-  if (!value) return null;
+    if (!value) return null;
 
-  const text = String(value).substring(0, 10);
-
-  // YYYY-MM-DD
-  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
-    const [y, m, d] = text.split("-").map(Number);
-    return new Date(y, m - 1, d);
-  }
-
-  // DD-MMM-YYYY
-  if (/^\d{2}-[A-Za-z]{3}-\d{4}$/.test(text)) {
-
-    const [day, monthName, year] = text.split("-");
-
-    const months = [
-      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-    ];
-
-    const month = months.indexOf(monthName);
-
-    if (month !== -1) {
-      return new Date(Number(year), month, Number(day));
+    // Date object
+    if (value instanceof Date) {
+        return isNaN(value.getTime())
+            ? null
+            : new Date(
+                value.getFullYear(),
+                value.getMonth(),
+                value.getDate()
+              );
     }
-  }
 
-  const parsed = new Date(text);
+    const text = String(value).trim();
 
-  return isNaN(parsed.getTime()) ? null : parsed;
+    // YYYY-MM-DD or ISO date
+    const isoMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+    if (isoMatch) {
+        return new Date(
+            Number(isoMatch[1]),
+            Number(isoMatch[2]) - 1,
+            Number(isoMatch[3])
+        );
+    }
+
+    // DD-MMM-YYYY
+    const monthMatch = text.match(
+        /^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/
+    );
+
+    if (monthMatch) {
+
+        const months = [
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+        ];
+
+        const month = months.findIndex(
+            m => m.toLowerCase() === monthMatch[2].toLowerCase()
+        );
+
+        if (month !== -1) {
+            return new Date(
+                Number(monthMatch[3]),
+                month,
+                Number(monthMatch[1])
+            );
+        }
+    }
+
+    // DD/MM/YYYY
+    const slashMatch = text.match(
+        /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/
+    );
+
+    if (slashMatch) {
+        return new Date(
+            Number(slashMatch[3]),
+            Number(slashMatch[2]) - 1,
+            Number(slashMatch[1])
+        );
+    }
+
+    return null;
 }
 
 
 function customDateKey(date) {
 
-  if (!date) return "";
+    if (!date) return "";
 
-  return date.getFullYear() + "-" +
-    String(date.getMonth() + 1).padStart(2, "0") + "-" +
-    String(date.getDate()).padStart(2, "0");
+    return date.getFullYear() + "-" +
+        String(date.getMonth() + 1).padStart(2, "0") + "-" +
+        String(date.getDate()).padStart(2, "0");
 }
 
 
 function customFormatDate(value) {
 
-  const date = customParseDate(value);
+    const date = customParseDate(value);
 
-  if (!date) return "-";
+    if (!date) return "-";
 
-  return date.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric"
-  });
+    return date.toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+    });
 }
 
+
+// =====================================================
+// 4. MONEY FORMAT
+// =====================================================
 
 function customMoney(value) {
 
-  return "₹" + Number(value || 0).toLocaleString("en-IN", {
-    maximumFractionDigits: 2
-  });
+    return "₹" + Number(value || 0).toLocaleString("en-IN", {
+        maximumFractionDigits: 2
+    });
 }
 
+
+// =====================================================
+// 5. SAFE TEXT
+// =====================================================
 
 function customSafeText(value) {
 
-  return String(value ?? "-").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
+    return String(value ?? "-").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
 }
 
 
-// =============================================
-// LOAD DATABASE DATA
-// =============================================
-
-function loadCustomReportData(transactions) {
-
-  customAllData = Array.isArray(transactions)
-    ? transactions
-    : [];
-
-  const fromInput = document.getElementById("rfrom");
-  const toInput = document.getElementById("rto");
-
-  // Default date range: Current month start to today
-  const now = new Date();
-
-  if (!fromInput.value) {
-    fromInput.value = customDateKey(
-      new Date(now.getFullYear(), now.getMonth(), 1)
-    );
-  }
-
-  if (!toInput.value) {
-    toInput.value = customDateKey(now);
-  }
-
-  updateCustomReport();
-}
-
-
-// =============================================
-// GET DATA BETWEEN TWO DATES
-// =============================================
-
-function getCustomDateRangeData() {
-
-  const fromDate = document.getElementById("rfrom").value;
-  const toDate = document.getElementById("rto").value;
-
-  if (!fromDate || !toDate || fromDate > toDate) {
-    return [];
-  }
-
-  return customAllData.filter(item => {
-
-    const date = customParseDate(item.date);
-
-    if (!date) return false;
-
-    const itemDate = customDateKey(date);
-
-    return itemDate >= fromDate && itemDate <= toDate;
-  });
-}
-
-
-// =============================================
-// UPDATE SUMMARY CARDS + CHARTS + TABLE
-// =============================================
-
-function updateCustomReport() {
-
-  const fromDate = document.getElementById("rfrom").value;
-  const toDate = document.getElementById("rto").value;
-
-  if (!fromDate || !toDate) return;
-
-  if (fromDate > toDate) {
-
-    document.getElementById("rTotalIncome").textContent = "₹0";
-    document.getElementById("rTotalExpense").textContent = "₹0";
-    document.getElementById("rSavings").textContent = "₹0";
-    document.getElementById("rAvgExpense").textContent = "₹0";
-    document.getElementById("rBiggestExpense").textContent = "₹0";
-    document.getElementById("rBiggestExpenseName").textContent =
-      "Invalid date range";
-
-    customAllCharts({}, {});
-    customFilteredData = [];
-    customCurrentPage = 1;
-    displayCustomTable();
-    return;
-  }
-
-  const rangeData = getCustomDateRangeData();
-
-  let totalIncome = 0;
-  let totalExpense = 0;
-  let biggestExpense = 0;
-  let biggestExpenseName = "-";
-
-  const expenseCategories = {};
-  const incomeCategories = {};
-
-  rangeData.forEach(item => {
-
-    const type = String(item.type || "").toLowerCase();
-    const category = String(item.category || "Other");
-    const amount = Number(item.amount) || 0;
-
-    if (type === "income") {
-
-      totalIncome += amount;
-
-      incomeCategories[category] =
-        (incomeCategories[category] || 0) + amount;
-    }
-
-    if (type === "expense") {
-
-      totalExpense += amount;
-
-      expenseCategories[category] =
-        (expenseCategories[category] || 0) + amount;
-
-      if (amount > biggestExpense) {
-        biggestExpense = amount;
-        biggestExpenseName = category;
-      }
-    }
-  });
-
-  // Savings
-  const savings = totalIncome - totalExpense;
-
-  // Average expense per selected calendar day
-  const start = new Date(fromDate + "T00:00:00");
-  const end = new Date(toDate + "T00:00:00");
-
-  const days =
-    Math.round((end - start) / 86400000) + 1;
-
-  const averageExpense = days > 0
-    ? totalExpense / days
-    : 0;
-
-  // Update cards
-  document.getElementById("rTotalIncome").textContent =
-    customMoney(totalIncome);
-
-  document.getElementById("rTotalExpense").textContent =
-    customMoney(totalExpense);
-
-  document.getElementById("rSavings").textContent =
-    customMoney(savings);
-
-  document.getElementById("rAvgExpense").textContent =
-    customMoney(averageExpense);
-
-  document.getElementById("rBiggestExpense").textContent =
-    customMoney(biggestExpense);
-
-  document.getElementById("rBiggestExpenseName").textContent =
-    biggestExpenseName;
-
-  // Charts
-  customAllCharts(expenseCategories, incomeCategories);
-
-  // Table
-  customCurrentPage = 1;
-  applyCustomTableFilters(rangeData);
-}
-
-
-// =============================================
-// DOUGHNUT CHARTS
-// =============================================
-
-function customAllCharts(expenseData, incomeData) {
-
-  if (typeof Chart === "undefined") {
-    console.error("Chart.js is not loaded");
-    return;
-  }
-
-  if (customExpenseChart) customExpenseChart.destroy();
-  if (customIncomeChart) customIncomeChart.destroy();
-
-  const expenseLabels = Object.keys(expenseData);
-  const expenseValues = Object.values(expenseData);
-
-  const incomeLabels = Object.keys(incomeData);
-  const incomeValues = Object.values(incomeData);
-
-  const expenseTotal = expenseValues.reduce((a, b) => a + b, 0);
-  const incomeTotal = incomeValues.reduce((a, b) => a + b, 0);
-
-  const colors = [
-    "#16a34a", "#3b82f6", "#f59e0b",
-    "#ef4444", "#8b5cf6", "#06b6d4",
-    "#ec4899", "#64748b", "#84cc16"
-  ];
-
-  // Center text plugin
-  const centerPlugin = {
-    id: "customCenterText",
-
-    afterDraw(chart) {
-
-      const config = chart.config.options.plugins.centerText;
-      if (!config) return;
-
-      const { ctx, chartArea } = chart;
-
-      if (!chartArea) return;
-
-      const x = (chartArea.left + chartArea.right) / 2;
-      const y = (chartArea.top + chartArea.bottom) / 2;
-
-      ctx.save();
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-
-      ctx.font = "12px sans-serif";
-      ctx.fillStyle = "#888";
-      ctx.fillText(config.label, x, y - 11);
-
-      ctx.font = "bold 17px sans-serif";
-      ctx.fillStyle = getComputedStyle(document.body).color;
-      ctx.fillText(customMoney(config.total), x, y + 12);
-
-      ctx.restore();
-    }
-  };
-
-
-  function createChart(canvasId, labels, values, total, title) {
-
-    return new Chart(document.getElementById(canvasId), {
-
-      type: "doughnut",
-
-      data: {
-        labels: labels,
-
-        datasets: [{
-          data: values,
-
-          backgroundColor: labels.map(
-            (_, i) => colors[i % colors.length]
-          ),
-
-          borderWidth: 3,
-          borderColor: "#ffffff",
-          hoverOffset: 10,
-          borderRadius: 5,
-          spacing: 2
-        }]
-      },
-
-      plugins: [centerPlugin],
-
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: "72%",
-
-        plugins: {
-          centerText: {
-            label: title,
-            total: total
-          },
-
-          legend: {
-            display: false
-          },
-
-          tooltip: {
-            callbacks: {
-              label: function(context) {
-
-                const value = Number(context.raw) || 0;
-
-                const percent = total
-                  ? (value / total * 100).toFixed(1)
-                  : 0;
-
-                return context.label + ": " +
-                  customMoney(value) + " (" + percent + "%)";
-              }
-            }
-          }
-        }
-      }
-    });
-  }
-
-
-  customExpenseChart = createChart(
-    "expenseChart",
-    expenseLabels,
-    expenseValues,
-    expenseTotal,
-    "Total Expense"
-  );
-
-  customIncomeChart = createChart(
-    "incomeChart",
-    incomeLabels,
-    incomeValues,
-    incomeTotal,
-    "Total Income"
-  );
-
-
-  // Custom legends
-  function makeLegend(labels, values, total, elementId) {
-
-    document.getElementById(elementId).innerHTML =
-      labels.length
-        ? labels.map((name, i) => {
-
-            const percent = total
-              ? (values[i] / total * 100).toFixed(1)
-              : "0.0";
-
-            return `
-              <div class="modern-legend-row">
-
-                <span class="legend-dot"
-                  style="background:${colors[i % colors.length]}">
-                </span>
-
-                <span class="legend-name">
-                  ${customSafeText(name)}
-                </span>
-
-                <b>${percent}%</b>
-
-                <span class="legend-amount">
-                  ${customMoney(values[i])}
-                </span>
-
-              </div>
-            `;
-          }).join("")
-        : '<div class="empty-chart">No data available</div>';
-  }
-
-  makeLegend(expenseLabels, expenseValues, expenseTotal, "rexp");
-  makeLegend(incomeLabels, incomeValues, incomeTotal, "rinc");
-}
-
-
-// =============================================
-// TABLE FILTERS
-// =============================================
-
-function applyCustomTableFilters(rangeData) {
-
-  const search = document.getElementById("customSearch")
-    .value.trim().toLowerCase();
-
-  const selectedType =
-    document.querySelector("#customSeg button.on")?.dataset.t || "all";
-
-  customFilteredData = rangeData.filter(item => {
-
-    const type = String(item.type || "").toLowerCase();
-
-    if (selectedType !== "all" && type !== selectedType) {
-      return false;
-    }
-
-    const searchText = [
-      item.id,
-      item.date,
-      item.type,
-      item.category,
-      item.amount,
-      item.remark,
-      item.paymentMode
-    ].join(" ").toLowerCase();
-
-    return !search || searchText.includes(search);
-  });
-
-  customCurrentPage = 1;
-  displayCustomTable();
-}
-
-
-// =============================================
-// DISPLAY TABLE
-// =============================================
-
-function displayCustomTable() {
-
-  const tbody = document.getElementById("monthlyReportBody");
-  const count = document.getElementById("reportRecordCount");
-
-  const total = customFilteredData.length;
-  const totalPages = Math.ceil(total / customPageSize);
-
-  if (customCurrentPage > totalPages && totalPages > 0) {
-    customCurrentPage = totalPages;
-  }
-
-  const start = (customCurrentPage - 1) * customPageSize;
-
-  const pageData = customFilteredData.slice(
-    start,
-    start + customPageSize
-  );
-
-  count.textContent = total + " Records";
-
-  if (!total) {
-
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="7" style="text-align:center;padding:20px">
-          No transactions found for selected dates
-        </td>
-      </tr>
-    `;
-
-  } else {
-
-    tbody.innerHTML = pageData.map(item => {
-
-      const type = String(item.type || "").toLowerCase();
-
-      const typeClass = type === "income" ? "inc" : "exp";
-
-      const amountClass = type === "income"
-        ? "amount-income"
-        : "amount-expense";
-
-      return `
-        <tr>
-
-          <td>${customSafeText(item.id)}</td>
-
-          <td>${customSafeText(customFormatDate(item.date))}</td>
-
-          <td>
-            <span class="type-badge ${typeClass}">
-              ${customSafeText(item.type)}
-            </span>
-          </td>
-
-          <td>${customSafeText(item.category)}</td>
-
-          <td class="r ${amountClass}">
-            ${customMoney(item.amount)}
-          </td>
-
-          <td>${customSafeText(item.remark || "-")}</td>
-
-          <td>${customSafeText(item.paymentMode || "-")}</td>
-
-        </tr>
-      `;
-    }).join("");
-  }
-
-  // Pagination
-  const oldPager = document.getElementById("customReportPager");
-
-  if (oldPager) oldPager.remove();
-
-  const pager = document.createElement("div");
-
-  pager.id = "customReportPager";
-  pager.className = "pager noprint";
-
-  if (totalPages > 1) {
-
-    pager.innerHTML = `
-      <button type="button"
-        ${customCurrentPage === 1 ? "disabled" : ""}
-        onclick="changeCustomPage(${customCurrentPage - 1})">
-        ‹ Previous
-      </button>
-    `;
-
-    for (let i = 1; i <= totalPages; i++) {
-
-      pager.innerHTML += `
-        <button type="button"
-          class="${i === customCurrentPage ? "active" : ""}"
-          onclick="changeCustomPage(${i})">
-          ${i}
-        </button>
-      `;
-    }
-
-    pager.innerHTML += `
-      <button type="button"
-        ${customCurrentPage === totalPages ? "disabled" : ""}
-        onclick="changeCustomPage(${customCurrentPage + 1})">
-        Next ›
-      </button>
-    `;
-  }
-
-  document.querySelector("#monthlyReportTable")
-    .parentElement.parentElement.appendChild(pager);
-}
-
-
-// =============================================
-// CHANGE PAGE
-// =============================================
-
-function changeCustomPage(page) {
-
-  const totalPages = Math.ceil(
-    customFilteredData.length / customPageSize
-  );
-
-  if (page < 1 || page > totalPages) return;
-
-  customCurrentPage = page;
-  displayCustomTable();
-}
-
-
-// =============================================
-// EVENT LISTENERS
-// =============================================
-
-document.getElementById("rfrom").addEventListener(
-  "change",
-  updateCustomReport
-);
-
-document.getElementById("rto").addEventListener(
-  "change",
-  updateCustomReport
-);
-
-document.getElementById("customSearch").addEventListener(
-  "input",
-  function() {
-    applyCustomTableFilters(getCustomDateRangeData());
-  }
-);
-
-document.querySelectorAll("#customSeg button").forEach(button => {
-
-  button.addEventListener("click", function() {
-
-    document.querySelectorAll("#customSeg button").forEach(btn => {
-      btn.classList.remove("on");
-    });
-
-    this.classList.add("on");
-
-    applyCustomTableFilters(getCustomDateRangeData());
-  });
-
-});
-
-
-// =============================================
-// PRINT / PDF
-// =============================================
-
-document.getElementById("print").addEventListener(
-  "click",
-  function() {
-    window.print();
-  }
-);
-
-// =============================================
-// LOAD DATA FROM GOOGLE SHEET
-// =============================================
+// =====================================================
+// 6. LOAD DATA FROM GOOGLE SHEET
+// =====================================================
 
 function loadCustomReportFromSheet() {
 
-  const callbackName =
-    "customReportCallback_" + Date.now();
+    const callbackName =
+        "customReportCallback_" +
+        Date.now() + "_" +
+        Math.floor(Math.random() * 10000);
 
-  const script = document.createElement("script");
+    const script = document.createElement("script");
 
-  window[callbackName] = function(response) {
+    window[callbackName] = function(response) {
 
-    delete window[callbackName];
-    script.remove();
+        delete window[callbackName];
+        script.remove();
 
-    const transactions = Array.isArray(response)
-      ? response
-      : (response && Array.isArray(response.data)
-          ? response.data
-          : []);
+        const transactions = Array.isArray(response)
+            ? response
+            : (
+                response && Array.isArray(response.data)
+                    ? response.data
+                    : []
+              );
 
-    loadCustomReportData(transactions);
-  };
+        loadCustomReportData(transactions);
+    };
 
-  script.onerror = function() {
 
-    delete window[callbackName];
-    script.remove();
+    script.onerror = function() {
 
-    document.getElementById("monthlyReportBody").innerHTML = `
-      <tr>
-        <td colspan="7" style="text-align:center">
-          Google Sheet data load failed
-        </td>
-      </tr>
-    `;
-  };
+        delete window[callbackName];
+        script.remove();
 
-  script.src =
-    API_URL +
-    "?action=list&callback=" +
-    encodeURIComponent(callbackName);
+        console.error("Google Sheet data load failed.");
 
-  document.body.appendChild(script);
+        const tbody = document.getElementById("monthlyReportBody");
+
+        if (tbody) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align:center">
+                        Google Sheet data load failed
+                    </td>
+                </tr>
+            `;
+        }
+    };
+
+
+    script.src =
+        CUSTOM_API_URL +
+        "?action=list&callback=" +
+        encodeURIComponent(callbackName);
+
+    document.body.appendChild(script);
 }
 
-document.addEventListener("DOMContentLoaded", function() {
-  loadCustomReportFromSheet();
+
+// =====================================================
+// 7. STORE DATABASE DATA
+// =====================================================
+
+function loadCustomReportData(transactions) {
+
+    customAllData = Array.isArray(transactions)
+        ? transactions
+        : [];
+
+    // Report abhi hidden rahegi
+    const reportContent =
+        document.getElementById("customReportContent");
+
+    if (reportContent) {
+        reportContent.style.display = "none";
+    }
+
+    customAppliedRangeData = [];
+    customFilteredData = [];
+    customCurrentPage = 1;
+
+    // Date picker ko blank rakhein
+    document.getElementById("rfrom").value = "";
+    document.getElementById("rto").value = "";
+
+    console.log(
+        "Custom Summary Data Loaded:",
+        customAllData.length,
+        "Records"
+    );
+}
+
+
+// =====================================================
+// 8. GET SELECTED DATE RANGE DATA
+// =====================================================
+
+function getCustomDateRangeData() {
+
+    const fromValue =
+        document.getElementById("rfrom").value;
+
+    const toValue =
+        document.getElementById("rto").value;
+
+    if (!fromValue || !toValue) {
+        return [];
+    }
+
+    return customAllData.filter(item => {
+
+        const date = customParseDate(item.date);
+
+        if (!date) return false;
+
+        const itemDate = customDateKey(date);
+
+        return (
+            itemDate >= fromValue &&
+            itemDate <= toValue
+        );
+    });
+}
+
+
+// =====================================================
+// 9. UPDATE REPORT ON OK BUTTON CLICK
+// =====================================================
+
+function updateCustomReport() {
+
+    const fromValue =
+        document.getElementById("rfrom").value;
+
+    const toValue =
+        document.getElementById("rto").value;
+
+    const reportContent =
+        document.getElementById("customReportContent");
+
+
+    // Both dates required
+    if (!fromValue || !toValue) {
+
+        alert("Please select both From Date and To Date.");
+
+        reportContent.style.display = "none";
+        return;
+    }
+
+
+    // Date validation
+    if (fromValue > toValue) {
+
+        alert("From Date cannot be greater than To Date.");
+
+        reportContent.style.display = "none";
+        return;
+    }
+
+
+    // Selected date range data
+    const rangeData = getCustomDateRangeData();
+
+
+    let totalIncome = 0;
+    let totalExpense = 0;
+
+    let biggestExpense = 0;
+    let biggestExpenseName = "-";
+
+    const expenseCategories = {};
+    const incomeCategories = {};
+
+
+    // Calculate totals
+    rangeData.forEach(item => {
+
+        const type =
+            String(item.type || "").trim().toLowerCase();
+
+        const category =
+            String(item.category || "Other");
+
+        const amount =
+            Number(item.amount) || 0;
+
+
+        if (type === "income") {
+
+            totalIncome += amount;
+
+            incomeCategories[category] =
+                (incomeCategories[category] || 0) + amount;
+        }
+
+
+        if (type === "expense") {
+
+            totalExpense += amount;
+
+            expenseCategories[category] =
+                (expenseCategories[category] || 0) + amount;
+
+
+            if (amount > biggestExpense) {
+
+                biggestExpense = amount;
+                biggestExpenseName = category;
+            }
+        }
+
+    });
+
+
+    // Savings
+    const savings = totalIncome - totalExpense;
+
+
+    // Average expense per selected calendar day
+    const start = new Date(fromValue + "T00:00:00");
+    const end = new Date(toValue + "T00:00:00");
+
+    const days =
+        Math.round(
+            (Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) -
+             Date.UTC(start.getFullYear(), start.getMonth(), start.getDate()))
+            / 86400000
+        ) + 1;
+
+    const averageExpense =
+        days > 0 ? totalExpense / days : 0;
+
+
+    // =================================================
+    // UPDATE SUMMARY BADGES
+    // =================================================
+
+    document.getElementById("rTotalIncome").textContent =
+        customMoney(totalIncome);
+
+    document.getElementById("rTotalExpense").textContent =
+        customMoney(totalExpense);
+
+    document.getElementById("rSavings").textContent =
+        customMoney(savings);
+
+    document.getElementById("rAvgExpense").textContent =
+        customMoney(averageExpense);
+
+    document.getElementById("rBiggestExpense").textContent =
+        customMoney(biggestExpense);
+
+    document.getElementById("rBiggestExpenseName").textContent =
+        biggestExpenseName;
+
+
+    // =================================================
+    // UPDATE CHARTS
+    // =================================================
+
+    customAllCharts(
+        expenseCategories,
+        incomeCategories
+    );
+
+
+    // =================================================
+    // SAVE APPLIED DATE RANGE
+    // =================================================
+
+    customAppliedRangeData = rangeData;
+
+    customCurrentPage = 1;
+
+    // Apply current search and type filters
+    applyCustomTableFilters();
+
+
+    // Show report only after calculation
+    reportContent.style.display = "block";
+}
+
+
+// =====================================================
+// 10. DOUGHNUT CHARTS
+// =====================================================
+
+function customAllCharts(expenseData, incomeData) {
+
+    if (typeof Chart === "undefined") {
+
+        console.error("Chart.js is not loaded.");
+        return;
+    }
+
+
+    if (customExpenseChart) {
+        customExpenseChart.destroy();
+        customExpenseChart = null;
+    }
+
+    if (customIncomeChart) {
+        customIncomeChart.destroy();
+        customIncomeChart = null;
+    }
+
+
+    const expenseLabels = Object.keys(expenseData);
+    const expenseValues = Object.values(expenseData);
+
+    const incomeLabels = Object.keys(incomeData);
+    const incomeValues = Object.values(incomeData);
+
+
+    const expenseTotal =
+        expenseValues.reduce((a, b) => a + b, 0);
+
+    const incomeTotal =
+        incomeValues.reduce((a, b) => a + b, 0);
+
+
+    const colors = [
+        "#16a34a", "#3b82f6", "#f59e0b",
+        "#ef4444", "#8b5cf6", "#06b6d4",
+        "#ec4899", "#64748b", "#84cc16"
+    ];
+
+
+    // Center text plugin
+    const centerPlugin = {
+
+        id: "customCenterText",
+
+        afterDraw(chart) {
+
+            const config =
+                chart.config.options.plugins.centerText;
+
+            if (!config) return;
+
+            const { ctx, chartArea } = chart;
+
+            if (!chartArea) return;
+
+            const x =
+                (chartArea.left + chartArea.right) / 2;
+
+            const y =
+                (chartArea.top + chartArea.bottom) / 2;
+
+            ctx.save();
+
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            ctx.font = "12px sans-serif";
+            ctx.fillStyle = "#888";
+
+            ctx.fillText(
+                config.label,
+                x,
+                y - 11
+            );
+
+            ctx.font = "bold 17px sans-serif";
+
+            ctx.fillStyle =
+                getComputedStyle(document.body).color;
+
+            ctx.fillText(
+                customMoney(config.total),
+                x,
+                y + 12
+            );
+
+            ctx.restore();
+        }
+    };
+
+
+    // Create chart function
+    function createChart(
+        canvasId,
+        labels,
+        values,
+        total,
+        title
+    ) {
+
+        return new Chart(
+            document.getElementById(canvasId),
+            {
+
+                type: "doughnut",
+
+                data: {
+
+                    labels: labels,
+
+                    datasets: [{
+
+                        data: values,
+
+                        backgroundColor: labels.map(
+                            (_, i) => colors[i % colors.length]
+                        ),
+
+                        borderWidth: 3,
+                        borderColor: "#ffffff",
+                        hoverOffset: 10,
+                        borderRadius: 5,
+                        spacing: 2
+                    }]
+                },
+
+                plugins: [centerPlugin],
+
+                options: {
+
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: "72%",
+
+                    plugins: {
+
+                        centerText: {
+                            label: title,
+                            total: total
+                        },
+
+                        legend: {
+                            display: false
+                        },
+
+                        tooltip: {
+
+                            callbacks: {
+
+                                label: function(context) {
+
+                                    const value =
+                                        Number(context.raw) || 0;
+
+                                    const percent = total
+                                        ? (value / total * 100).toFixed(1)
+                                        : 0;
+
+                                    return context.label + ": " +
+                                        customMoney(value) +
+                                        " (" + percent + "%)";
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        );
+    }
+
+
+    // Expense chart
+    customExpenseChart = createChart(
+        "expenseChart",
+        expenseLabels,
+        expenseValues,
+        expenseTotal,
+        "Total Expense"
+    );
+
+
+    // Income chart
+    customIncomeChart = createChart(
+        "incomeChart",
+        incomeLabels,
+        incomeValues,
+        incomeTotal,
+        "Total Income"
+    );
+
+
+    // =================================================
+    // CUSTOM LEGENDS
+    // =================================================
+
+    function makeLegend(
+        labels,
+        values,
+        total,
+        elementId
+    ) {
+
+        document.getElementById(elementId).innerHTML =
+
+            labels.length
+
+                ? labels.map((name, i) => {
+
+                    const percent = total
+                        ? (values[i] / total * 100).toFixed(1)
+                        : "0.0";
+
+                    return `
+
+                        <div class="modern-legend-row">
+
+                            <span class="legend-dot"
+                                style="background:${colors[i % colors.length]}">
+                            </span>
+
+                            <span class="legend-name">
+                                ${customSafeText(name)}
+                            </span>
+
+                            <b>${percent}%</b>
+
+                            <span class="legend-amount">
+                                ${customMoney(values[i])}
+                            </span>
+
+                        </div>
+
+                    `;
+
+                }).join("")
+
+                : '<div class="empty-chart">No data available</div>';
+    }
+
+
+    makeLegend(
+        expenseLabels,
+        expenseValues,
+        expenseTotal,
+        "rexp"
+    );
+
+    makeLegend(
+        incomeLabels,
+        incomeValues,
+        incomeTotal,
+        "rinc"
+    );
+}
+
+
+// =====================================================
+// 11. TABLE FILTERS
+// =====================================================
+
+function applyCustomTableFilters() {
+
+    const search =
+        document.getElementById("customSearch")
+        .value.trim().toLowerCase();
+
+
+    const selectedType =
+        document.querySelector("#customSeg button.on")
+        ?.dataset.t || "all";
+
+
+    customFilteredData =
+        customAppliedRangeData.filter(item => {
+
+            const type =
+                String(item.type || "").trim().toLowerCase();
+
+
+            if (
+                selectedType !== "all" &&
+                type !== selectedType
+            ) {
+                return false;
+            }
+
+
+            const searchText = [
+
+                item.id,
+                item.date,
+                item.type,
+                item.category,
+                item.amount,
+                item.remark,
+                item.paymentMode
+
+            ].join(" ").toLowerCase();
+
+
+            return !search || searchText.includes(search);
+        });
+
+
+    customCurrentPage = 1;
+
+    displayCustomTable();
+}
+
+
+// =====================================================
+// 12. DISPLAY TRANSACTIONS TABLE
+// =====================================================
+
+function displayCustomTable() {
+
+    const tbody =
+        document.getElementById("monthlyReportBody");
+
+    const count =
+        document.getElementById("reportRecordCount");
+
+
+    const total = customFilteredData.length;
+
+    const totalPages =
+        Math.ceil(total / customPageSize);
+
+
+    if (
+        customCurrentPage > totalPages &&
+        totalPages > 0
+    ) {
+        customCurrentPage = totalPages;
+    }
+
+
+    const start =
+        (customCurrentPage - 1) * customPageSize;
+
+
+    const pageData =
+        customFilteredData.slice(
+            start,
+            start + customPageSize
+        );
+
+
+    count.textContent =
+        total + " Records";
+
+
+    if (!total) {
+
+        tbody.innerHTML = `
+
+            <tr>
+                <td colspan="7"
+                    style="text-align:center;padding:20px">
+
+                    No transactions found for selected dates
+
+                </td>
+            </tr>
+
+        `;
+
+    } else {
+
+        tbody.innerHTML = pageData.map(item => {
+
+            const type =
+                String(item.type || "").trim().toLowerCase();
+
+
+            const typeClass =
+                type === "income" ? "inc" : "exp";
+
+
+            const amountClass =
+                type === "income"
+                    ? "amount-income"
+                    : "amount-expense";
+
+
+            return `
+
+                <tr>
+
+                    <td>
+                        ${customSafeText(item.id)}
+                    </td>
+
+                    <td>
+                        ${customSafeText(
+                            customFormatDate(item.date)
+                        )}
+                    </td>
+
+                    <td>
+
+                        <span class="type-badge ${typeClass}">
+                            ${customSafeText(item.type)}
+                        </span>
+
+                    </td>
+
+                    <td>
+                        ${customSafeText(item.category)}
+                    </td>
+
+                    <td class="r ${amountClass}">
+                        ${customMoney(item.amount)}
+                    </td>
+
+                    <td>
+                        ${customSafeText(item.remark || "-")}
+                    </td>
+
+                    <td>
+                        ${customSafeText(item.paymentMode || "-")}
+                    </td>
+
+                </tr>
+
+            `;
+
+        }).join("");
+    }
+
+
+    // =================================================
+    // PAGINATION
+    // =================================================
+
+    const oldPager =
+        document.getElementById("customReportPager");
+
+    if (oldPager) {
+        oldPager.remove();
+    }
+
+
+    const pager = document.createElement("div");
+
+    pager.id = "customReportPager";
+    pager.className = "pager noprint";
+
+
+    if (totalPages > 1) {
+
+        pager.innerHTML = `
+
+            <button type="button"
+                ${customCurrentPage === 1 ? "disabled" : ""}
+                onclick="changeCustomPage(${customCurrentPage - 1})">
+
+                ‹ Previous
+
+            </button>
+
+        `;
+
+
+        for (let i = 1; i <= totalPages; i++) {
+
+            pager.innerHTML += `
+
+                <button type="button"
+                    class="${i === customCurrentPage ? "active" : ""}"
+                    onclick="changeCustomPage(${i})">
+
+                    ${i}
+
+                </button>
+
+            `;
+        }
+
+
+        pager.innerHTML += `
+
+            <button type="button"
+                ${customCurrentPage === totalPages ? "disabled" : ""}
+                onclick="changeCustomPage(${customCurrentPage + 1})">
+
+                Next ›
+
+            </button>
+
+        `;
+    }
+
+
+    document.querySelector("#monthlyReportTable")
+        .parentElement.parentElement.appendChild(pager);
+}
+
+
+// =====================================================
+// 13. CHANGE TABLE PAGE
+// =====================================================
+
+function changeCustomPage(page) {
+
+    const totalPages =
+        Math.ceil(
+            customFilteredData.length / customPageSize
+        );
+
+
+    if (page < 1 || page > totalPages) {
+        return;
+    }
+
+
+    customCurrentPage = page;
+
+    displayCustomTable();
+}
+
+
+// =====================================================
+// 14. EVENT LISTENERS
+// =====================================================
+
+// IMPORTANT:
+// Date change par report automatic update nahi hogi.
+// Sirf OK button par update hogi.
+
+
+// Search
+document.getElementById("customSearch").addEventListener(
+    "input",
+    function() {
+
+        // Report visible hone ke baad hi search karein
+        if (
+            document.getElementById("customReportContent")
+            .style.display !== "none"
+        ) {
+            applyCustomTableFilters();
+        }
+    }
+);
+
+
+// All / Income / Expense buttons
+document.querySelectorAll("#customSeg button").forEach(button => {
+
+    button.addEventListener("click", function() {
+
+        document.querySelectorAll("#customSeg button")
+            .forEach(btn => btn.classList.remove("on"));
+
+        this.classList.add("on");
+
+
+        if (
+            document.getElementById("customReportContent")
+            .style.display !== "none"
+        ) {
+            applyCustomTableFilters();
+        }
+
+    });
+
 });
+
+
+// =====================================================
+// 15. OK BUTTON
+// =====================================================
+
+document.getElementById("filterok").addEventListener(
+    "click",
+    function() {
+
+        updateCustomReport();
+
+    }
+);
+
+
+// =====================================================
+// 16. PRINT / PDF
+// =====================================================
+
+document.getElementById("print").addEventListener(
+    "click",
+    function() {
+
+        const reportContent =
+            document.getElementById("customReportContent");
+
+        if (reportContent.style.display === "none") {
+
+            alert("Please select date range and click OK first.");
+
+            return;
+        }
+
+        window.print();
+    }
+);
+
+
+// =====================================================
+// 17. PAGE LOAD
+// =====================================================
+
+document.addEventListener("DOMContentLoaded", function() {
+
+    // Report hidden until OK is clicked
+    document.getElementById("customReportContent")
+        .style.display = "none";
+
+    // Load Google Sheet only once
+    loadCustomReportFromSheet();
+
+});
+
 
 </script>
 </body>
